@@ -10,7 +10,7 @@ export const BRAND = {
   eyebrow: 'Configurador 3D de accesorios',
   currency: 'EUR',
   locale: 'es-ES',
-  demoNotice: 'Prototipo de demostración · productos, marcas y precios ficticios · sin pagos reales',
+  demoNotice: 'Catálogo MOMO Design · Rolmovil · precios y disponibilidad bajo consulta · pedidos simulados',
   colors: {
     carbon: '#080808', graphite: '#141414', metal: '#252525', titanium: '#B8BEC5', white: '#FFFFFF',
     accentBike: '#E9A23B', accentMoto: '#E5322D',
