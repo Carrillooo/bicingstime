@@ -41,11 +41,46 @@ const B = {
     lightInfo(p, 'front', V3(1, -0.06, 0), prm.dual ? 1.8 : 1);
     root.add(p); return root;
   },
-  bikeRearLight(A, hex) {
+  bikeRearLight(A, hex, prm = {}) {
     const { body, H } = mats(hex); const root = new THREE.Group(); const p = part(A.seatpost_light.p);
-    const b = rounded(0.028, 0.062, 0.03, 0.01, body); b.rotation.y = Math.PI / 2; b.position.x = -0.012; p.add(b);
-    const lens = rbox(0.004, 0.05, 0.022, H.lensRear); lens.position.x = -0.027; p.add(lens);
-    lightInfo(p, 'rear', V3(-1, 0, 0), 1); root.add(p); return root;
+    if (prm.round) {
+      const disc = cylZ(0.024, 0.022, body, 32).rotateY(Math.PI / 2); disc.position.x = -0.02; p.add(disc);
+      const ring = mesh(new THREE.TorusGeometry(0.017, 0.0035, 8, 32).rotateY(Math.PI / 2), H.lensRear); ring.position.x = -0.032; p.add(ring);
+    } else {
+      const w = prm.wide ? 0.045 : 0.03, h = prm.wide ? 0.09 : 0.062;
+      const b = rounded(w, h, 0.03, 0.01, body); b.rotation.y = Math.PI / 2; b.position.x = -0.012; p.add(b);
+      const lens = rbox(0.004, h - 0.012, w - 0.008, H.lensRear); lens.position.x = -0.027; p.add(lens);
+    }
+    lightInfo(p, 'rear', V3(-1, 0, 0), prm.wide ? 1.3 : 1); root.add(p); return root;
+  },
+  saddleCover(A, hex) {
+    const { fabric, H } = mats(hex); const root = new THREE.Group(); const p = part(A.saddle.p);
+    const shell = mesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), fabric);
+    shell.scale.set(0.15, 0.03, 0.085); shell.position.set(-0.03, -0.012, 0); p.add(shell);
+    const nose = mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), fabric); nose.scale.set(0.09, 0.022, 0.03); nose.position.set(0.08, -0.016, 0); p.add(nose);
+    const led = rbox(0.006, 0.012, 0.04, H.lensRear); led.position.set(-0.178, -0.01, 0); p.add(led);
+    lightInfo(led, 'rear', V3(-1, 0, 0), 0.6); root.add(p); return root;
+  },
+  handlebarBag(A, hex) {
+    const { fabric, H } = mats(hex); const root = new THREE.Group(); const p = part(A.bar_bag.p);
+    const bag = rounded(0.13, 0.15, 0.25, 0.03, fabric); p.add(bag);
+    const win = rbox(0.09, 0.003, 0.2, new THREE.MeshPhysicalMaterial({ color: 0x0d1013, roughness: 0.05, clearcoat: 1 })); win.position.y = 0.077; p.add(win);
+    const strap = rbox(0.004, 0.12, 0.02, H.black); strap.position.set(0.067, -0.01, 0.06); p.add(strap);
+    const logo = cylZ(0.012, 0.004, H.alu, 20).rotateY(Math.PI / 2); logo.position.set(0.067, 0.02, -0.06); p.add(logo);
+    root.add(p); return root;
+  },
+  frameBagSmall(A, hex) {
+    const { fabric, H } = mats(hex); const root = new THREE.Group(); const a = A.toptube; const p = part(a.p, a.rotZ);
+    const pts = [[0.07, -0.025], [-0.24, -0.025], [-0.2, -0.13], [0.03, -0.11]];
+    const bag = extrudeProfile(pts, 0.055, fabric, { bevel: 0.014, sharp: true }); p.add(bag);
+    const refl = rbox(0.18, 0.006, 0.058, new THREE.MeshStandardMaterial({ color: 0xcfd4da, roughness: 0.2, metalness: 0.6 })); refl.position.set(-0.08, -0.06, 0); p.add(refl);
+    root.add(p); return root;
+  },
+  barTape(A, hex, prm = {}) {
+    const root = new THREE.Group(); const curves = A.bar_tape?.extra?.curves || [];
+    const mat = prm.reflective ? new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.25, metalness: 0.7 }) : new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.75 });
+    curves.forEach((pts) => { const p = part(V3(0, 0, 0)); p.add(tube(pts, 0.0145, mat, { seg: 60, radial: 12 })); root.add(p); });
+    return root;
   },
   phoneMount(A, hex, prm = {}) {
     const { body, H } = mats(hex); const s = prm.scale || 1; const root = new THREE.Group();
@@ -84,10 +119,16 @@ const B = {
     const cap = cylZ(0.012, 0.025, m.H.black).rotateZ(Math.PI / 2).rotateX(Math.PI / 2); cap.position.set(L / 2 + 0.01, r + 0.044, 0); p.add(cap);
     root.add(p); return root;
   },
-  topTubeBag(A, hex) {
+  topTubeBag(A, hex, prm = {}) {
     const { fabric, H } = mats(hex); const root = new THREE.Group(); const a = A.toptube; const p = part(a.p, a.rotZ);
-    const bag = rounded(0.2, 0.085, 0.06, 0.025, fabric); bag.position.y = 0.04; p.add(bag);
-    const zip = rbox(0.18, 0.004, 0.004, H.black); zip.position.y = 0.083; p.add(zip);
+    if (prm.phone) {
+      for (const s of [-1, 1]) { const side = rounded(0.19, 0.08, 0.05, 0.02, fabric); side.position.set(0, 0.035, s * 0.032); p.add(side); }
+      const win = rbox(0.17, 0.004, 0.09, new THREE.MeshPhysicalMaterial({ color: 0x0d1013, roughness: 0.05, clearcoat: 1 })); win.position.y = 0.077; p.add(win);
+      const phone = rbox(0.15, 0.006, 0.072, H.screen); phone.position.y = 0.073; p.add(phone);
+    } else {
+      const bag = rounded(0.2, 0.085, 0.06, 0.025, fabric); bag.position.y = 0.04; p.add(bag);
+      const zip = rbox(0.18, 0.004, 0.004, H.black); zip.position.y = 0.083; p.add(zip);
+    }
     root.add(p); return root;
   },
   frameBag(A, hex) {
@@ -98,10 +139,16 @@ const B = {
     const zip = extrudeProfile(pts.map(([x, y]) => [x * 0.75, y * 0.75 + 0.01]), 0.068, H.black, { bevel: 0.0, sharp: true }); zip.scale.set(1, 0.06, 1); zip.position.y = 0.02; p.add(zip);
     root.add(p); return root;
   },
-  saddleBag(A, hex) {
-    const { fabric } = mats(hex); const root = new THREE.Group(); const p = part(A.under_saddle.p);
-    const g = new THREE.CylinderGeometry(0.035, 0.045, 0.12, 16); g.rotateZ(Math.PI / 2); g.scale(1, 1, 1.15);
-    const b = mesh(g, fabric); b.position.set(0, -0.045, 0); p.add(b); root.add(p); return root;
+  saddleBag(A, hex, prm = {}) {
+    const { fabric, H } = mats(hex); const root = new THREE.Group(); const p = part(A.under_saddle.p);
+    const g = new THREE.CylinderGeometry(0.038, 0.048, 0.13, 20); g.rotateZ(Math.PI / 2); g.scale(1, 1, 1.15);
+    const b = mesh(g, fabric); b.position.set(0, -0.048, 0); p.add(b);
+    if (prm.light) { const led = cylZ(0.014, 0.008, H.lensRear, 20).rotateY(Math.PI / 2); led.position.set(-0.071, -0.05, 0); p.add(led); lightInfo(led, 'rear', V3(-1, 0, 0), 0.8); }
+    if (prm.bottle) {
+      const pocket = rounded(0.08, 0.05, 0.05, 0.015, fabric); pocket.position.set(-0.02, -0.06, 0.07); p.add(pocket);
+      const bottle = cylZ(0.022, 0.11, new THREE.MeshPhysicalMaterial({ color: 0x9aa0a8, roughness: 0.3, metalness: 0.6 }), 20).rotateY(Math.PI / 2); bottle.position.set(-0.02, -0.04, 0.07); p.add(bottle);
+    }
+    root.add(p); return root;
   },
   bikeFenders(A, hex) {
     const { body } = mats(hex); const root = new THREE.Group(); const e = A.fenders.extra;

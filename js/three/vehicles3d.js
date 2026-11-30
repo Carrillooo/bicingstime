@@ -191,12 +191,14 @@ export function buildBike(def) {
   const stemEnd = steerTop.clone().add(V3(K.stem, def.kind === 'urban' ? 0.03 : 0.008));
   G.front.add(rod(steerTop, stemEnd, 0.017, H.black));
   const bc = stemEnd.clone(); const barPts = [];
+  const tapeCurves = [];
   if (K.bar === 'flat') {
     for (const s of [-1, 1]) G.front.add(tube([bc, bc.clone().add(V3(-0.004, 0.008, s * 0.12)), bc.clone().add(V3(-0.02, 0.018, s * K.barW))], 0.011, H.black, { seg: 12 }));
     barPts.push(...[-1, 1].map((s) => bc.clone().add(V3(-0.02, 0.018, s * K.barW))));
   } else if (K.bar === 'drop') {
     for (const s of [-1, 1]) {
-      G.front.add(tube([bc, bc.clone().add(V3(0, 0.002, s * 0.16)), bc.clone().add(V3(0.05, 0, s * 0.205)), bc.clone().add(V3(0.085, -0.06, s * 0.21)), bc.clone().add(V3(0.05, -0.12, s * 0.21)), bc.clone().add(V3(-0.03, -0.12, s * 0.21))], 0.012, H.black, { seg: 40 }));
+      const dropPts = [bc.clone().add(V3(0, 0, s * 0.03)), bc.clone().add(V3(0, 0.002, s * 0.16)), bc.clone().add(V3(0.05, 0, s * 0.205)), bc.clone().add(V3(0.085, -0.06, s * 0.21)), bc.clone().add(V3(0.05, -0.12, s * 0.21)), bc.clone().add(V3(-0.03, -0.12, s * 0.21))];
+      G.front.add(tube([bc, ...dropPts.slice(1)], 0.012, H.black, { seg: 40 })); tapeCurves.push(dropPts);
       const hood = rbox(0.06, 0.035, 0.03, H.black); hood.position.copy(bc.clone().add(V3(0.075, 0.015, s * 0.205))); hood.rotation.z = -0.3; G.front.add(hood);
       const lever = rbox(0.012, 0.09, 0.012, H.black); lever.position.copy(bc.clone().add(V3(0.1, -0.03, s * 0.205))); lever.rotation.z = 0.25; G.front.add(lever);
     }
@@ -262,6 +264,9 @@ export function buildBike(def) {
   const anchors = {
     stem_top: anchor(steerTop.clone().lerp(stemEnd, 0.55).add(V3(0, 0.022))),
     bar_light: anchor(bc.clone().add(V3(0.03, 0.0, 0.07))),
+    bar_bag: anchor(bc.clone().add(V3(0.075, -0.075, 0)), { drop: K.bar === 'drop' }),
+    bar_tape: anchor(bc.clone(), { curves: tapeCurves }),
+    saddle: anchor(postTop.clone().add(V3(0.0, 0.05, 0))),
     bar_ends: anchor(bc.clone(), { half: K.bar === 'drop' ? 0.21 : K.barW, ends: barPts.map((p) => p.clone()), y: barPts[0].y, x: barPts[0].x }),
     bell: anchor(bc.clone().add(V3(-0.006, 0.01, -0.12))),
     seatpost_light: anchor(STt.clone().addScaledVector(dS, K.post * 0.45).add(V3(-0.02, 0))),
