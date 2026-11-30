@@ -20,9 +20,10 @@ Abre http://localhost:8765. Necesita conexión para cargar three.js, GSAP y las 
 index.html                 Página única (SPA con rutas #hash)
 css/styles.css             Identidad visual (tokens de color y tipografía)
 js/config.js               Marca, textos, envío, códigos de prueba (centralizado)
-js/data/catalog.js         41 productos demo (30 con prueba 3D)
+js/data/catalog.js         Catálogo MOMO Design / Rolmovil: 15 productos (12 con prueba 3D); price: null = bajo consulta
 js/data/vehicles.js        6 vehículos, zonas/hotspots, colores, acabados, entornos
-js/data/packs.js           12 packs Ready to Ride
+js/data/packs.js           7 packs Ready to Ride con productos MOMO Design
+assets/products/           Fotografías extraídas del catálogo comercial (PDF)
 js/core/store.js           Estado + persistencia LocalStorage (punto único para cambiar a API)
 js/core/logic.js           Precios, compatibilidad, conflictos, recomendaciones, Smart Build
 js/three/engine.js         Renderer, portada 3D, transición, estudio, hotspots, modos
@@ -74,3 +75,12 @@ seguimiento simulado · animación de montaje · modo alternativo 2D sin WebGL �
 - Las «fotografías» de producto son renders del modelo 3D provisional o ilustraciones.
 - Night Lab es una visualización orientativa, no una medición.
 - El descuento de packs y los códigos promocionales son simulados.
+
+## Catálogo actual
+
+15 productos de **MOMO Design** (catálogo comercial de Rolmovil): bolsas SB02, SB03, TTB03, FB01, HB01;
+funda GSC02; luces HL02, HL03, RL02, RL04; cintas HT01, HT02 (solo bici de carretera); bomba FP01;
+sillas infantiles CS-10 y CS-12 (imagen y compatibilidad bajo consulta).
+El catálogo no incluye precios: se muestran como «Precio a consultar» y el checkout envía una
+**solicitud de oferta simulada**. Para activar importes, rellena `price` en `js/data/catalog.js`.
+El mundo MOTO sigue disponible en el configurador, pero el catálogo actual no tiene productos de moto.
