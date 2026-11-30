@@ -4,7 +4,10 @@ import { PRODUCTS, productById } from '../data/catalog.js';
 import { vehicleById } from '../data/vehicles.js';
 
 const nf = new Intl.NumberFormat(BRAND.locale, { style: 'currency', currency: BRAND.currency });
-export const fmt = (n) => nf.format(Math.round(n * 100) / 100);
+export const fmt = (n) => (n == null || Number.isNaN(n) ? 'Precio a consultar' : nf.format(Math.round(n * 100) / 100));
+export const lineTotal = (p, qty = 1) => (p?.price == null ? null : p.price * qty);
+// Suma de precios: null si algún producto tiene el precio bajo consulta.
+export const sumPrices = (list) => (list.some((p) => p?.price == null) ? null : list.reduce((t, p) => t + p.price, 0));
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const isCompatible = (p, vehicleId) => !!p && p.compat.includes(vehicleId);
@@ -21,23 +24,24 @@ export const missingRequires = (p, installedIds) => p.requires.filter((r) => !in
 
 export function cartTotals(cart, promoCode, shippingId) {
   const lines = cart.map((l) => ({ ...l, product: productById(l.pid) })).filter((l) => l.product);
-  const subtotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
+  const quote = lines.some((l) => l.product.price == null);
+  const subtotal = quote ? null : lines.reduce((s, l) => s + l.product.price * l.qty, 0);
   const promo = promoCode ? SETTINGS.promoCodes[promoCode] : null;
   let discount = 0; let promoOk = false; let promoMsg = '';
-  if (promo) {
+  if (promo && !quote) {
     if (promo.type === 'pct') {
       if (!promo.min || subtotal >= promo.min) { discount = subtotal * promo.value / 100; promoOk = true; promoMsg = promo.label; }
       else promoMsg = `El código ${promoCode} requiere un pedido mínimo de ${fmt(promo.min)}.`;
     } else if (promo.type === 'ship') { promoOk = true; promoMsg = promo.label; }
   }
-  const after = subtotal - discount;
+  const after = quote ? 0 : subtotal - discount;
   const ship = SETTINGS.shipping.find((s) => s.id === shippingId) || SETTINGS.shipping[0];
-  const freeByThreshold = after >= SETTINGS.freeShippingThreshold;
+  const freeByThreshold = !quote && after >= SETTINGS.freeShippingThreshold;
   let shipping = ship.price;
   if ((ship.freeOverThreshold && freeByThreshold) || (promo?.type === 'ship' && promoOk)) shipping = 0;
   if (!lines.length) shipping = 0;
   return {
-    lines, subtotal, discount, shipping, total: after + shipping, promoOk, promoMsg,
+    lines, subtotal, discount, shipping, total: quote ? null : after + shipping, promoOk, promoMsg, quote,
     freeShipLeft: Math.max(0, SETTINGS.freeShippingThreshold - after), freeShipPct: Math.min(1, after / SETTINGS.freeShippingThreshold),
     count: lines.reduce((s, l) => s + l.qty, 0),
   };
@@ -81,20 +85,21 @@ export function smartBuild({ vehicleId, budget, use, level, goals }) {
   const make = (name, cap, maxItems, prefer) => {
     const chosen = []; let total = 0;
     const ids = () => chosen.map((c) => c.id);
-    const list = [...pool].sort((a, b) => (prefer === 'value' ? (b.score / b.p.price) - (a.score / a.p.price) : b.score - a.score || b.p.price - a.p.price));
+    const list = [...pool].sort((a, b) => (prefer === 'value' ? (b.score / (b.p.price || 1)) - (a.score / (a.p.price || 1)) : b.score - a.score || (b.p.price || 0) - (a.p.price || 0)));
     for (const { p } of list) {
       if (chosen.length >= maxItems) break;
       if (ids().includes(p.id) || conflictsWith(p, ids()).length) continue;
       const need = missingRequires(p, ids()).map(productById).filter(Boolean);
       if (need.some((n) => conflictsWith(n, ids()).length)) continue;
-      const cost = p.price + need.reduce((s, n) => s + n.price, 0);
+      const cost = (p.price ?? 0) + need.reduce((s, n) => s + (n.price ?? 0), 0);
       if (total + cost > cap) continue;
       need.forEach((n) => chosen.push(n)); chosen.push(p); total += cost;
     }
     const covered = [...new Set(chosen.flatMap((p) => p.goals.filter((g) => want.has(g))))];
-    return { name, items: chosen, total, remaining: budget - total, covered };
+    const priced = chosen.every((x) => x.price != null);
+    return { name, items: chosen, total: priced ? total : null, remaining: priced ? budget - total : null, covered };
   };
-  const builds = [make('Essential Build', budget * 0.45, 4, 'value'), make('Performance Build', budget * 0.75, 6, 'score'), make('Ultimate Build', budget, 10, 'score')];
+  const builds = [make('Essential Build', budget * 0.45, 3, 'value'), make('Performance Build', budget * 0.75, 5, 'score'), make('Ultimate Build', budget, 8, 'score')];
   const seen = new Set();
   return builds.filter((b) => { const k = b.items.map((p) => p.id).sort().join(); if (!b.items.length || seen.has(k)) return false; seen.add(k); return true; })
     .map((b) => ({ ...b, why: explain(b, want, v) }));
@@ -107,10 +112,10 @@ function explain(b, want, v) {
 
 export function packInfo(pack, vehicleId) {
   const items = pack.items.map(productById).filter(Boolean);
-  const sum = items.reduce((s, p) => s + p.price, 0);
-  const price = sum * (1 - pack.discount / 100);
+  const sum = sumPrices(items);
+  const price = sum == null ? null : sum * (1 - pack.discount / 100);
   const compatible = vehicleId ? items.filter((p) => p.compat.includes(vehicleId)) : items;
-  return { items, sum, price, saving: sum - price, compatible };
+  return { items, sum, price, saving: sum == null ? null : sum - price, compatible };
 }
 
 // Configuración ⇄ texto compacto para enlaces (#cfg-…). Solo letras/dígitos en hexadecimal.
