@@ -3,7 +3,7 @@ import { App } from '../app.js';
 import { store } from '../core/store.js';
 import { SETTINGS, t } from '../config.js';
 import { productById } from '../data/catalog.js';
-import { cartTotals, fmt, esc, recommend } from '../core/logic.js';
+import { cartTotals, fmt, esc, recommend, lineTotal } from '../core/logic.js';
 import { productImage, toast } from './common.js';
 
 const drawer = document.getElementById('cart-drawer');
@@ -42,7 +42,7 @@ export function render() {
   drawer.innerHTML = `
     <div class="drawer-head"><h2>${t('cart.title')}</h2><button type="button" class="close-x" aria-label="Cerrar carrito">✕</button></div>
     <div class="drawer-body">
-      <div class="ship-bar">
+      <div class="ship-bar" ${T.quote ? 'hidden' : ''}>
         <span>${T.freeShipLeft > 0 ? t('free.ship.left', { n: fmt(T.freeShipLeft) }) : t('free.ship.ok')} · umbral ${fmt(SETTINGS.freeShippingThreshold)}</span>
         <div class="meter"><span style="width:${Math.round(T.freeShipPct * 100)}%"></span></div>
       </div>
@@ -55,21 +55,22 @@ export function render() {
               ${p.variants.length > 1 ? `<label class="sr-only" for="v-${p.id}-${l.variant}"></label><select id="v-${p.id}-${l.variant}" data-cart-variant="${p.id}|${l.variant}" aria-label="Variante">${p.variants.map((v) => `<option value="${v.id}" ${v.id === l.variant ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>` : `<span class="tag dim">${esc(p.variants[0]?.name || '')}</span>`}
               <span class="qty"><button type="button" data-qty="${p.id}|${l.variant}|-1" aria-label="Restar una unidad">−</button><span>${l.qty}</span><button type="button" data-qty="${p.id}|${l.variant}|1" aria-label="Sumar una unidad">+</button></span>
             </div></div>
-          <div class="line-price">${fmt(p.price * l.qty)}<button type="button" class="link-btn" data-remove="${p.id}|${l.variant}">Eliminar</button></div>
+          <div class="line-price">${fmt(lineTotal(p, l.qty))}<button type="button" class="link-btn" data-remove="${p.id}|${l.variant}">Eliminar</button></div>
         </div>`;
       }).join('') : `<div class="empty" style="margin:20px 0">${t('cart.empty')}<a class="btn small" href="#shop" data-close>Ir a Quick Shop</a></div>`}
       ${tried.length ? `<div class="tried"><strong>Probados virtualmente · no están en el carrito</strong>${tried.map((p) => `<div class="tried-row"><span>${esc(p.name)} · ${fmt(p.price)}</span><button type="button" class="btn small" data-add="${p.id}">Añadir</button></div>`).join('')}</div>` : ''}
       ${recos.length ? `<div class="group"><div class="group-label">Recomendado para tu ${world === 'bike' ? 'bici' : 'moto'}</div>${recos.map((p) => `<div class="tried-row" style="padding:6px 0"><span>${esc(p.name)} · <span class="mono">${fmt(p.price)}</span></span><button type="button" class="btn small" data-add="${p.id}">Añadir</button></div>`).join('')}</div>` : ''}
     </div>
     <div class="drawer-foot">
-      <div class="promo"><input id="promo-input" type="text" placeholder="Código de prueba (p. ej. RIDE10)" value="${esc(s.promo || '')}" aria-label="Código promocional de prueba"><button type="button" class="btn small" id="promo-apply">Aplicar</button></div>
+      ${T.quote ? '<p class="hint" style="margin:0">Precios y disponibilidad bajo consulta: recibirás una oferta personalizada de Rolmovil.</p>' : ''}
+      <div class="promo" ${T.quote ? 'hidden' : ''}><input id="promo-input" type="text" placeholder="Código de prueba (p. ej. RIDE10)" value="${esc(s.promo || '')}" aria-label="Código promocional de prueba"><button type="button" class="btn small" id="promo-apply">Aplicar</button></div>
       ${s.promo ? `<div class="hint" style="margin:0">${esc(T.promoMsg || 'Código no válido.')}</div>` : ''}
       <div class="sum-row"><span>Subtotal (${T.count})</span><span>${fmt(T.subtotal)}</span></div>
       ${T.discount ? `<div class="sum-row discount"><span>Descuento simulado</span><span>−${fmt(T.discount)}</span></div>` : ''}
-      <div class="sum-row"><span>Envío estimado</span><span>${T.shipping ? fmt(T.shipping) : 'Gratis'}</span></div>
+      <div class="sum-row"><span>Envío estimado</span><span>${T.quote ? 'A consultar' : T.shipping ? fmt(T.shipping) : 'Gratis'}</span></div>
       <div class="sum-row total"><span>Total</span><span>${fmt(T.total)}</span></div>
       <div style="display:flex;gap:8px"><button type="button" class="btn ghost" id="cart-clear" ${T.lines.length ? '' : 'disabled'}>${t('cart.clear')}</button>
-      <a class="btn primary" style="flex:1" href="#checkout" data-close ${T.lines.length ? '' : 'aria-disabled="true"'}>${t('cart.checkout')}</a></div>
+      <a class="btn primary" style="flex:1" href="#checkout" data-close ${T.lines.length ? '' : 'aria-disabled="true"'}>${T.quote ? 'Solicitar oferta' : t('cart.checkout')}</a></div>
     </div>`;
 }
 

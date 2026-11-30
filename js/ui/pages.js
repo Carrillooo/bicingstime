@@ -3,17 +3,17 @@
 import { App } from '../app.js';
 import { store, defaultConfig } from '../core/store.js';
 import { SETTINGS, BRAND } from '../config.js';
-import { PRODUCTS, CATEGORIES, BRANDS, productById, categoryName } from '../data/catalog.js';
+import { PRODUCTS, CATEGORIES, BRANDS, productById, categoryName, PRICED } from '../data/catalog.js';
 import { PACKS, packById } from '../data/packs.js';
 import { VEHICLES, vehicleById, vehiclesOf, WORLDS, PAINT_ZONES } from '../data/vehicles.js';
-import { fmt, esc, cartTotals, recommend, smartBuild, packInfo, GOAL_LABELS, conflictsWith, missingRequires } from '../core/logic.js';
+import { fmt, esc, cartTotals, recommend, smartBuild, packInfo, GOAL_LABELS, conflictsWith, missingRequires, sumPrices, lineTotal } from '../core/logic.js';
 import { productImage, toast, modal, confirmModal } from './common.js';
 import { addToCart, openCart } from './cart.js';
 import { installChecked, shareConfig, invalidateStudio } from './studio.js';
 
 const page = document.getElementById('view-page');
 const wished = (id) => store.get().wishlist.includes(id);
-const compat = (p) => p.compat.map((id) => vehicleById(id)?.name).filter(Boolean).join(' · ');
+const compat = (p) => p.compatNote || p.compat.map((id) => vehicleById(id)?.name).filter(Boolean).join(' · ');
 
 // ---------------------------------------------------------------- shared bits
 function card(p) {
@@ -23,7 +23,7 @@ function card(p) {
     <span class="acc-brand">${esc(p.brand)} · ${WORLDS[p.world].label}</span>
     <div class="card-title"><a href="#product-${p.id}">${esc(p.name)}</a></div>
     <div class="acc-meta">${p.model3d ? '<span class="tag ok">Prueba 3D</span>' : '<span class="tag dim">Sin prueba virtual</span>'}<span class="tag dim">${esc(p.sub)}</span></div>
-    <div class="card-row"><span class="price">${fmt(p.price)}</span><span class="tag dim">DEMO</span></div>
+    <div class="card-row"><span class="price">${fmt(p.price)}</span><span class="tag dim">${esc(p.ref || '')}</span></div>
     <div class="card-actions">
       <button type="button" class="btn small primary" data-add="${p.id}">Añadir</button>
       ${p.model3d ? `<button type="button" class="btn small light" data-try="${p.id}">Ver en mi vehículo</button>` : ''}
@@ -85,14 +85,14 @@ function filtered() {
     && (!shop.cats.size || shop.cats.has(p.category)) && (!shop.brands.size || shop.brands.has(p.brand))
     && (shop.min === '' || p.price >= +shop.min) && (shop.max === '' || p.price <= +shop.max)
     && (!shop.compat || p.compat.includes(shop.compat)) && (!shop.only3d || p.model3d)
-    && (!q || [p.name, p.brand, p.sub, categoryName(p.category), p.description].join(' ').toLowerCase().includes(q)));
+    && (!q || [p.name, p.ref, p.brand, p.sub, categoryName(p.category), p.description].join(' ').toLowerCase().includes(q)));
   const sorters = { rel: (a, b) => (b.model3d ? 1 : 0) - (a.model3d ? 1 : 0), asc: (a, b) => a.price - b.price, desc: (a, b) => b.price - a.price, name: (a, b) => a.name.localeCompare(b.name, 'es') };
   return list.sort(sorters[shop.sort]);
 }
 function renderShop() {
-  const featured = PRODUCTS.filter((p) => ['m-screen', 'b-light-pro', 'm-panniers', 'b-computer'].includes(p.id));
+  const featured = PRODUCTS.filter((p) => ['hl03', 'hb01', 'rl04', 'ttb03'].includes(p.id));
   page.innerHTML = `<div class="page-inner">
-    ${head('Quick Shop', 'Compra directa', 'Todo el catálogo sin pasar por el configurador. Los productos con prueba 3D se pueden ver montados en tu vehículo.')}
+    ${head('Quick Shop', 'Compra directa', 'Catálogo MOMO Design sin pasar por el configurador. Los productos con prueba 3D se pueden ver montados en tu bici.')}
     <div class="featured">${featured.map((p) => `<div class="feat"><div class="acc-img">${productImage(p)}</div><div style="display:grid;gap:6px"><span class="acc-brand">Destacado · ${esc(p.brand)}</span><a href="#product-${p.id}" style="font-weight:600;text-decoration:none">${esc(p.name)}</a><span class="mono">${fmt(p.price)}</span><div class="card-actions"><button type="button" class="btn small primary" data-add="${p.id}">Añadir</button><button type="button" class="btn small light" data-try="${p.id}">Ver en mi vehículo</button></div></div></div>`).join('')}</div>
     <div class="shop">
       <aside class="filters" aria-label="Filtros">
@@ -106,7 +106,7 @@ function renderShop() {
       </aside>
       <div style="min-width:0">
         <div class="toolbar-row">
-          <div class="search-wrap"><input class="search" id="search" type="search" autocomplete="off" placeholder="Buscar: luz, maleta, cúpula, Apexa…" value="${esc(shop.q)}" aria-label="Buscar productos" role="combobox" aria-expanded="false" aria-controls="suggest"><div class="suggest" id="suggest" role="listbox" hidden></div></div>
+          <div class="search-wrap"><input class="search" id="search" type="search" autocomplete="off" placeholder="Buscar: luz, bolsa, cinta, SB02…" value="${esc(shop.q)}" aria-label="Buscar productos" role="combobox" aria-expanded="false" aria-controls="suggest"><div class="suggest" id="suggest" role="listbox" hidden></div></div>
           <select class="select" id="fsort" aria-label="Ordenar"><option value="rel">Relevancia</option><option value="asc">Precio: menor a mayor</option><option value="desc">Precio: mayor a menor</option><option value="name">Nombre</option></select>
           <span class="result-count" id="rcount"></span>
         </div>
@@ -125,7 +125,7 @@ function suggest(q) {
   const box = page.querySelector('#suggest'); const input = page.querySelector('#search');
   q = q.trim().toLowerCase(); if (!q) { box.hidden = true; input.setAttribute('aria-expanded', 'false'); return; }
   const items = [];
-  PRODUCTS.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 5).forEach((p) => items.push({ label: p.name, kind: 'Producto', act: `product-${p.id}` }));
+  PRODUCTS.filter((p) => (p.name + ' ' + (p.ref || '')).toLowerCase().includes(q)).slice(0, 5).forEach((p) => items.push({ label: p.name, kind: 'Producto', act: `product-${p.id}` }));
   CATEGORIES.filter((c) => c.name.toLowerCase().includes(q) || c.subs.some((s) => s.toLowerCase().includes(q))).slice(0, 3).forEach((c) => items.push({ label: c.name, kind: 'Categoría', act: `cat:${c.id}` }));
   BRANDS.filter((b) => b.toLowerCase().includes(q)).forEach((b) => items.push({ label: b, kind: 'Marca', act: `brand:${b}` }));
   box.innerHTML = items.length ? items.map((i, k) => `<button type="button" role="option" data-sugg="${esc(i.act)}" id="sg-${k}"><span>${esc(i.label)}</span><small>${i.kind}</small></button>`).join('') : '<button type="button" disabled><span>Sin sugerencias</span></button>';
@@ -139,20 +139,20 @@ function renderProduct(id) {
   const s = store.get(); const vid = s.configs[p.world].vehicleId;
   const related = PRODUCTS.filter((x) => x.id !== p.id && x.category === p.category).slice(0, 4);
   const comps = [...p.complements.map(productById).filter(Boolean), ...recommend({ world: p.world, vehicleId: p.compat.includes(vid) ? vid : p.compat[0], exclude: [p.id, ...p.complements], seed: [p.id], limit: 3 })].slice(0, 4);
-  const imgs = p.model3d ? [0, 1, 2] : [0];
+  const imgs = p.image ? (p.model3d ? [0, 1, 2, 3] : [0]) : (p.model3d ? [0, 1, 2] : [0]);
   page.innerHTML = `<div class="page-inner">
     <p style="margin:0 0 16px"><a class="link-quiet" href="#shop">← Quick Shop</a> <span class="hint">/ ${esc(categoryName(p.category))} / ${esc(p.sub)}</span></p>
     <div class="pdp">
       <div class="gallery"><div class="gallery-main" id="gmain">${productImage(p, 0)}</div>
         ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((i) => `<button type="button" data-gimg="${i}" class="${i === 0 ? 'on' : ''}" aria-label="Imagen ${i + 1}">${productImage(p, i)}</button>`).join('')}</div>` : ''}
-        <p class="hint">${p.model3d ? 'Imágenes generadas a partir del modelo 3D provisional (demo).' : 'Ilustración de producto (demo). Sin fotografía real.'}</p></div>
+        <p class="hint">${p.image ? 'Fotografía del catálogo MOMO Design' + (p.model3d ? '; las demás vistas son renders del modelo 3D provisional.' : '.') : 'Imagen bajo consulta: ilustración provisional.'}</p></div>
       <div class="pdp-info">
-        <span class="acc-brand">${esc(p.brand)} · ${WORLDS[p.world].label} · ${esc(p.sub)}</span>
+        <span class="acc-brand">${esc(p.brand)} · Ref. ${esc(p.ref || p.id)} · ${esc(p.sub)}</span>
         <h1>${esc(p.name)}</h1>
-        <div class="pdp-price">${fmt(p.price)} <span class="tag dim">Precio demo</span></div>
+        <div class="pdp-price">${fmt(p.price)}</div>
         <p style="margin:0;color:var(--titanium)">${esc(p.description)}</p>
         ${p.variants.length > 1 ? `<div><div class="group-label">Variante</div><div class="variant-row">${p.variants.map((v, i) => `<button type="button" data-pv="${v.id}" class="${i === 0 ? 'on' : ''}"><i style="background:${v.hex}"></i>${esc(v.name)}</button>`).join('')}</div></div>` : ''}
-        <div class="acc-meta"><span class="tag ${p.stock > 5 ? 'ok' : 'warn'}">Stock simulado: ${p.stock} uds.</span>${p.model3d ? '<span class="tag ok">Prueba 3D disponible</span>' : '<span class="tag dim">Prueba virtual no disponible</span>'}</div>
+        <div class="acc-meta">${p.stock == null ? '<span class="tag dim">Disponibilidad bajo consulta</span>' : `<span class="tag ${p.stock > 5 ? 'ok' : 'warn'}">Stock: ${p.stock} uds.</span>`}${p.model3d ? '<span class="tag ok">Prueba 3D disponible</span>' : '<span class="tag dim">Prueba virtual no disponible</span>'}</div>
         <div class="card-actions">
           <button type="button" class="btn primary" data-add-pdp="${p.id}">Añadir al carrito</button>
           ${p.model3d ? `<button type="button" class="btn light" data-try-pdp="${p.id}">VER EN MI VEHÍCULO</button>` : ''}
@@ -165,7 +165,7 @@ function renderProduct(id) {
           ${p.conflicts.length || p.slot ? `<tr><th>Montaje</th><td>${p.slot ? 'Posición exclusiva: no se combina con otro accesorio en el mismo punto.' : ''} ${p.conflicts.length ? 'Incompatible con: ' + p.conflicts.map((r) => esc(productById(r)?.name)).join(', ') : ''}</td></tr>` : ''}
         </tbody></table>
         ${p.pros.length || p.cons.length ? `<div class="two"><div><div class="group-label">Ventajas</div><ul style="margin:0;padding-left:18px">${p.pros.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div><div><div class="group-label">Limitaciones</div><ul style="margin:0;padding-left:18px">${p.cons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : ''}
-        <p class="hint">Datos y especificaciones de demostración. Sin reseñas: este prototipo no muestra valoraciones de clientes.</p>
+        <p class="hint">Datos según el catálogo comercial MOMO Design / Rolmovil. La compatibilidad mostrada es orientativa: confírmala antes de comprar.</p>
       </div>
     </div>
     ${comps.length ? `<h2 class="section-title">Complementarios <small>Encajan con este producto</small></h2><div class="grid">${comps.map(card).join('')}</div>` : ''}
@@ -184,7 +184,7 @@ function renderSmart() {
       <form class="form-grid" id="sb-form">
         <fieldset class="field"><legend>1 · Tipo de vehículo</legend><div class="seg">${['bike', 'moto'].map((w) => `<button type="button" data-sbw="${w}" class="${sb.world === w ? 'on' : ''}">${WORLDS[w].label}</button>`).join('')}</div>
           <select class="select" id="sb-veh" aria-label="Modelo">${vehiclesOf(sb.world).map((v) => `<option value="${v.id}" ${v.id === sb.vehicleId ? 'selected' : ''}>${esc(v.name)} · ${esc(v.type)}</option>`).join('')}</select></fieldset>
-        <label class="field" for="sb-budget"><span>2 · Presupuesto máximo: <strong class="mono" id="sb-bv">${fmt(sb.budget)}</strong></span><input type="range" id="sb-budget" min="50" max="${sb.world === 'bike' ? 800 : 2000}" step="10" value="${sb.budget}"></label>
+        <label class="field" for="sb-budget" ${PRICED ? '' : 'hidden'}><span>2 · Presupuesto máximo: <strong class="mono" id="sb-bv">${fmt(sb.budget)}</strong></span><input type="range" id="sb-budget" min="50" max="${sb.world === 'bike' ? 800 : 2000}" step="10" value="${sb.budget}"></label>
         <fieldset class="field"><legend>3 · Uso principal</legend><div class="choice">${uses.map(([k, l]) => `<label><input type="radio" name="use" value="${k}" ${sb.use === k ? 'checked' : ''}>${l}</label>`).join('')}</div></fieldset>
         <fieldset class="field"><legend>4 · Experiencia</legend><div class="choice">${[['inicio', 'Empiezo'], ['intermedio', 'Intermedia'], ['experto', 'Experta']].map(([k, l]) => `<label><input type="radio" name="level" value="${k}" ${sb.level === k ? 'checked' : ''}>${l}</label>`).join('')}</div></fieldset>
         <fieldset class="field"><legend>5 · ¿Qué quieres resolver?</legend><div class="choice">${Object.entries(GOAL_LABELS).map(([k, l]) => `<label><input type="checkbox" name="goal" value="${k}" ${sb.goals.has(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></fieldset>
@@ -198,8 +198,8 @@ function resultsHTML() {
   return `<div class="builds">${sb.results.map((b, i) => `<section class="build">
     <span class="kicker">${esc(vehicleById(sb.vehicleId).name)}</span><h3>${b.name}</h3>
     <div class="total">${fmt(b.total)}</div>
-    <div class="meter" aria-label="Uso del presupuesto"><span style="width:${Math.min(100, (b.total / sb.budget) * 100)}%"></span></div>
-    <span class="hint" style="margin:0">Presupuesto restante: <span class="mono">${fmt(b.remaining)}</span></span>
+    ${b.total != null ? `<div class="meter" aria-label="Uso del presupuesto"><span style="width:${Math.min(100, (b.total / sb.budget) * 100)}%"></span></div>
+    <span class="hint" style="margin:0">Presupuesto restante: <span class="mono">${fmt(b.remaining)}</span></span>` : '<span class="hint" style="margin:0">Precios bajo consulta: el presupuesto se aplicará cuando haya tarifas.</span>'}
     <ul>${b.items.map((p) => `<li><span>${esc(p.name)} ${p.model3d ? '<span class="tag ok">3D</span>' : ''}</span><span>${fmt(p.price)}</span></li>`).join('')}</ul>
     <p class="why">${esc(b.why)}</p>
     <span class="tag ok">Compatible con ${esc(vehicleById(sb.vehicleId).name)} (datos demo)</span>
@@ -214,14 +214,15 @@ function renderPacks() {
   page.innerHTML = `<div class="page-inner">${head('Ready to Ride', 'Packs completos', 'Conjuntos pensados por necesidad. Puedes quitar productos antes de comprar; el ahorro mostrado es simulado.', `<div class="seg" style="width:220px">${['bike', 'moto'].map((w) => `<button type="button" data-pw="${w}" class="${w === world ? 'on' : ''}">${WORLDS[w].label}</button>`).join('')}</div>`)}
     <div class="packs">${PACKS.filter((p) => p.world === world).map((pk) => {
       const vid = s.configs[world].vehicleId; const info = packInfo(pk, vid); const sel = packEdits[pk.id] || new Set(pk.items); packEdits[pk.id] = sel;
-      const chosen = info.items.filter((p) => sel.has(p.id)); const sum = chosen.reduce((t, p) => t + p.price, 0); const price = sum * (1 - pk.discount / 100);
-      return `<section class="pack"><span class="kicker">${WORLDS[world].label} · −${pk.discount}% simulado</span><h3 style="font-size:28px">${esc(pk.name)}</h3><p class="why" style="margin:0">${esc(pk.description)}</p>
+      const chosen = info.items.filter((p) => sel.has(p.id)); const sum = sumPrices(chosen); const price = sum == null ? null : sum * (1 - pk.discount / 100);
+      return `<section class="pack"><span class="kicker">${WORLDS[world].label}${pk.discount ? ` · −${pk.discount}%` : ''} · ${info.items.length} productos</span><h3 style="font-size:28px">${esc(pk.name)}</h3><p class="why" style="margin:0">${esc(pk.description)}</p>
         <div class="pack-thumbs">${info.items.slice(0, 6).map((p) => `<div class="acc-img">${productImage(p)}</div>`).join('')}</div>
         <div class="pack-items">${info.items.map((p) => `<label><input type="checkbox" data-pk="${pk.id}|${p.id}" ${sel.has(p.id) ? 'checked' : ''}><span>${esc(p.name)} ${p.compat.includes(vid) ? '' : `<span class="tag warn">No compatible con ${esc(vehicleById(vid).name)}</span>`}</span><span class="mono">${fmt(p.price)}</span></label>`).join('')}</div>
-        <div class="pack-price"><s>${fmt(sum)}</s><strong>${fmt(price)}</strong><span class="tag ok">Ahorro simulado ${fmt(sum - price)}</span></div>
+        <div class="pack-price">${price == null ? '<strong style="font-size:18px">Precio del pack bajo consulta</strong>' : `${pk.discount ? `<s>${fmt(sum)}</s>` : ''}<strong>${fmt(price)}</strong>${pk.discount ? `<span class="tag ok">Ahorro ${fmt(sum - price)}</span>` : ''}`}</div>
         <div class="card-actions"><button type="button" class="btn small light" data-pk-install="${pk.id}">Instalar compatibles en 3D</button><button type="button" class="btn small primary" data-pk-cart="${pk.id}">Añadir pack al carrito</button></div></section>`;
     }).join('')}</div>
-    <p class="hint">El descuento del pack es una simulación de demostración y no se aplica en el checkout.</p></div>`;
+    ${PACKS.some((p) => p.world === world) ? '' : `<div class="empty">El catálogo actual no incluye packs de ${WORLDS[world].label.toLowerCase()}.</div>`}
+    <p class="hint">Puedes quitar productos de cada pack antes de añadirlo. Precios bajo consulta.</p></div>`;
 }
 async function installMany(world, ids) {
   const vid = store.get().configs[world].vehicleId; const done = []; const skipped = [];
@@ -250,7 +251,7 @@ function renderGarage() {
   const g = store.get().garage;
   page.innerHTML = `<div class="page-inner">${head('My Garage', 'Tu garaje', 'Vehículos guardados en este navegador. Edítalos, duplícalos, compártelos o expórtalos como JSON.', `<label class="btn small file-btn">Importar JSON<input type="file" id="g-import" accept="application/json,.json"></label><a class="btn small primary" href="#${App.world}-studio">Configurar nuevo</a>`)}
     ${g.length ? `<div class="garage">${g.map((e) => {
-      const v = vehicleById(e.cfg.vehicleId); const items = e.cfg.accessories.map((a) => productById(a.id)).filter(Boolean); const total = items.reduce((t, p) => t + p.price, 0);
+      const v = vehicleById(e.cfg.vehicleId); const items = e.cfg.accessories.map((a) => productById(a.id)).filter(Boolean); const total = items.length ? sumPrices(items) : 0;
       return `<article class="slot" data-gid="${e.id}">
         <div class="slot-img">${e.img ? `<img src="${e.img}" alt="Vista de ${esc(e.name)}">` : `<span class="hint">${esc(v.name)}</span>`}</div>
         <div class="slot-body"><input class="slot-name" value="${esc(e.name)}" data-rename="${e.id}" aria-label="Nombre del vehículo" maxlength="40">
@@ -320,12 +321,12 @@ function renderCheckout() {
           <p class="hint" style="margin:0">Este prototipo no pide números de tarjeta ni datos bancarios y no procesa pagos.</p></section>
       </div>
       <aside class="summary"><h2 style="font-size:20px;letter-spacing:.08em">Resumen</h2>
-        ${T.lines.map((l) => `<div class="sum-row"><span>${l.qty} × ${esc(l.product.name)}</span><span>${fmt(l.product.price * l.qty)}</span></div>`).join('')}
+        ${T.lines.map((l) => `<div class="sum-row"><span>${l.qty} × ${esc(l.product.name)}</span><span>${fmt(lineTotal(l.product, l.qty))}</span></div>`).join('')}
         <div class="sum-row"><span>Subtotal</span><span>${fmt(T.subtotal)}</span></div>
         ${T.discount ? `<div class="sum-row discount"><span>Descuento (${esc(s.promo)})</span><span>−${fmt(T.discount)}</span></div>` : ''}
-        <div class="sum-row"><span>Envío</span><span>${T.shipping ? fmt(T.shipping) : 'Gratis'}</span></div>
+        <div class="sum-row"><span>Envío</span><span>${T.quote ? 'A consultar' : T.shipping ? fmt(T.shipping) : 'Gratis'}</span></div>
         <div class="sum-row total"><span>Total</span><span>${fmt(T.total)}</span></div>
-        <button type="submit" class="btn primary block">Confirmar pedido de prueba</button>
+        <button type="submit" class="btn primary block">${T.quote ? 'Enviar solicitud de oferta (simulada)' : 'Confirmar pedido de prueba'}</button>
         <p class="hint" style="margin:0">Al confirmar se crea un pedido simulado en este navegador.</p></aside>
     </form></div>`;
 }
@@ -338,7 +339,7 @@ function renderTracking(id) {
   page.innerHTML = `<div class="page-inner">${head('Order Tracking · Simulación', `Pedido ${esc(o.id)}`, `Confirmado el ${new Date(o.date).toLocaleString('es-ES')}. Las etapas avanzan automáticamente cada ${step} s para la demostración.`, `<button type="button" class="btn small" id="trk-adv" ${cur >= 3 ? 'disabled' : ''}>Avanzar simulación</button>`)}
     <ol class="timeline">${stages.map((st, i) => `<li class="${i <= cur ? 'done' : ''}"><strong>${st}</strong><small>${i <= cur ? (i === cur ? 'Estado actual' : 'Completado') : 'Pendiente'}</small></li>`).join('')}</ol>
     <h2 class="section-title">Detalle</h2>
-    <div class="summary" style="position:static;max-width:520px">${o.lines.map((l) => `<div class="sum-row"><span>${l.qty} × ${esc(l.name)}</span><span>${fmt(l.price * l.qty)}</span></div>`).join('')}<div class="sum-row total"><span>Total simulado</span><span>${fmt(o.total)}</span></div></div>
+    <div class="summary" style="position:static;max-width:520px">${o.lines.map((l) => `<div class="sum-row"><span>${l.qty} × ${esc(l.name)}</span><span>${fmt(l.price == null ? null : l.price * l.qty)}</span></div>`).join('')}<div class="sum-row total"><span>Total simulado</span><span>${fmt(o.total)}</span></div></div>
     ${orders.length > 1 ? `<h2 class="section-title">Otros pedidos de prueba</h2><div class="list-btns" style="max-width:520px">${orders.filter((x) => x.id !== o.id).map((x) => `<a class="btn ghost" href="#tracking-${x.id}">${esc(x.id)} · ${fmt(x.total)}</a>`).join('')}</div>` : ''}</div>`;
   page.dataset.order = o.id;
   clearTimeout(App._trkTimer); if (cur < 3) App._trkTimer = setTimeout(() => { if (location.hash.startsWith('#tracking')) renderTracking(o.id); }, 4000);

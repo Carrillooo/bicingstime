@@ -12,6 +12,7 @@ const ICONS = {
   Limpieza: `<path ${S} d="M50 30h14v8H50zM46 38h22v36H46zM64 30l10-6M56 50v14"/><path ${S} d="M78 54h12v20H78z"/>`,
   Carga: `<path ${S} d="M44 34h32v30H44zM52 64v10M68 64v10M54 44h12M60 40v14"/>`,
   Fundas: `<path ${S} d="M22 64c4-18 16-28 34-30 18-2 34 6 42 22l2 8H22z"/><circle ${S} cx="40" cy="66" r="7"/><circle ${S} cx="84" cy="66" r="7"/>`,
+  'Sillas infantiles': `<path ${S} d="M40 30h30c6 0 8 4 8 10v22H44c-4 0-6-3-6-7V34c0-3 1-4 2-4z"/><path ${S} d="M38 50h40M50 62v12M70 62v12M44 74h34"/>`,
   Cadena: `<rect ${S} x="28" y="40" width="20" height="12" rx="6"/><rect ${S} x="44" y="40" width="20" height="12" rx="6"/><rect ${S} x="60" y="40" width="20" height="12" rx="6"/><rect ${S} x="76" y="40" width="16" height="12" rx="6"/>`,
   default: `<rect ${S} x="34" y="28" width="52" height="40" rx="2"/><path ${S} d="M34 40h52"/>`,
 };
@@ -20,6 +21,8 @@ export function iconSVG(p) {
   return `<svg viewBox="0 0 120 90" role="img" aria-label="Ilustración: ${esc(p.name)}">${body}</svg>`;
 }
 export function productImage(p, i = 0) {
+  if (p.image && i === 0) return `<img class="photo" src="${p.image}" alt="${esc(p.name)} (fotografía del catálogo)" loading="lazy">`;
+  if (p.image) i -= 1;
   const t = THUMBS.get(p.id);
   if (t) return `<img src="${t[i] || t[0]}" alt="${esc(p.name)} (imagen generada del modelo 3D)" loading="lazy" data-thumb="${p.id}" data-idx="${i}">`;
   if (p.model3d) return `<span data-thumb="${p.id}" data-idx="${i}" style="display:contents">${iconSVG(p)}</span>`;

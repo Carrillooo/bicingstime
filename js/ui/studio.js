@@ -4,7 +4,7 @@ import { store, defaultConfig } from '../core/store.js';
 import { PRODUCTS, productById, categoryName } from '../data/catalog.js';
 import { PACKS } from '../data/packs.js';
 import { VEHICLES, vehicleById, vehiclesOf, ZONES, PAINT_ZONES, COLORS, FINISHES, ENVIRONMENTS, VIEWS, WORLDS } from '../data/vehicles.js';
-import { fmt, esc, isCompatible, conflictsWith, missingRequires, recommend, packInfo, encodeConfig } from '../core/logic.js';
+import { fmt, esc, isCompatible, conflictsWith, missingRequires, recommend, packInfo, encodeConfig, sumPrices } from '../core/logic.js';
 import { productImage, toast, modal, confirmModal, copyText } from './common.js';
 import { addToCart, openCart } from './cart.js';
 import { fallbackVehicleSVG } from './fallback.js';
@@ -111,13 +111,13 @@ export function renderRight() {
   list.sort((a, b) => (b.model3d ? 1 : 0) - (a.model3d ? 1 : 0));
   $('#acc-title').textContent = zone ? zone.label : 'Accesorios';
   $('#zone-clear').hidden = !zone;
-  const reco = ui.reco ? productById(ui.reco) : null;
+  const reco = ui.reco && productById(ui.reco)?.world === world ? productById(ui.reco) : null;
   $('#right-body').innerHTML = `
     <div class="acc-filters" role="group" aria-label="Filtrar accesorios">
       ${[['all', 'Todos'], ['3d', 'Con prueba 3D'], ['installed', `Instalados (${installed.size})`]].map(([k, l]) => `<button type="button" data-list="${k}" class="${ui.list === k ? 'on' : ''}">${l}</button>`).join('')}
     </div>
     ${reco && !installed.has(reco.id) ? `<div class="reco"><strong>Combina con lo que acabas de instalar</strong><span>${esc(reco.name)} · ${fmt(reco.price)}</span><div class="acc-actions">${reco.model3d ? `<button type="button" class="btn small light" data-install="${reco.id}">Probar</button>` : ''}<button type="button" class="btn small" data-cart="${reco.id}">Añadir</button><button type="button" class="link-btn" data-dismiss-reco>Ocultar</button></div></div>` : ''}
-    <div class="acc-list">${list.length ? list.map((p) => productCardStudio(p, installed, inCart)).join('') : '<p class="hint" style="padding:16px 0">No hay accesorios para este filtro.</p>'}</div>
+    <div class="acc-list">${list.length ? list.map((p) => productCardStudio(p, installed, inCart)).join('') : `<p class="hint" style="padding:16px 0">${PRODUCTS.some((p) => p.world === world) ? 'No hay accesorios para este filtro.' : `El catálogo actual (MOMO Design) no incluye accesorios de ${WORLDS[world].label.toLowerCase()}.`}</p>`}</div>
     ${incompatible ? `<p class="hint">${incompatible} productos del mundo ${WORLDS[world].label} no son compatibles con ${esc(v.name)} según los datos de demostración.</p>` : ''}`;
 }
 
@@ -125,13 +125,13 @@ export function renderRight() {
 export function renderBar() {
   const c = cfg(); const s = store.get();
   const items = c.accessories.map((a) => productById(a.id)).filter(Boolean);
-  const total = items.reduce((t, p) => t + p.price, 0);
+  const total = sumPrices(items);
   const inCart = new Set(s.cart.map((l) => l.pid)); const notInCart = items.filter((p) => !inCart.has(p.id)).length;
   // ahorro: mejor pack totalmente cubierto por lo instalado
   let save = 0; let packName = '';
-  PACKS.filter((pk) => pk.world === App.world).forEach((pk) => { const info = packInfo(pk, c.vehicleId); const ids = info.compatible.filter((p) => p.model3d).map((p) => p.id); if (ids.length > 1 && ids.every((id) => c.accessories.some((a) => a.id === id))) { const part = info.compatible.filter((p) => ids.includes(p.id)); const sv = part.reduce((t, p) => t + p.price, 0) * pk.discount / 100; if (sv > save) { save = sv; packName = pk.name; } } });
+  PACKS.filter((pk) => pk.world === App.world).forEach((pk) => { const info = packInfo(pk, c.vehicleId); const ids = info.compatible.filter((p) => p.model3d).map((p) => p.id); if (pk.discount && info.sum != null && ids.length > 1 && ids.every((id) => c.accessories.some((a) => a.id === id))) { const part = info.compatible.filter((p) => ids.includes(p.id)); const sv = part.reduce((t, p) => t + p.price, 0) * pk.discount / 100; if (sv > save) { save = sv; packName = pk.name; } } });
   $('#bar-count').textContent = items.length;
-  $('#bar-total').textContent = fmt(total);
+  $('#bar-total').textContent = total == null ? (items.length ? 'A consultar' : fmt(0)) : fmt(total);
   $('#bar-save-wrap').hidden = !save; $('#bar-save').textContent = save ? `−${fmt(save)}` : '';
   $('#bar-note').textContent = items.length ? (notInCart ? `${notInCart} accesorio${notInCart > 1 ? 's' : ''} probado${notInCart > 1 ? 's' : ''} virtualmente aún no está${notInCart > 1 ? 'n' : ''} en el carrito.${save ? ` Ahorro simulado del pack ${packName} al añadirlo desde Ready to Ride.` : ''}` : 'Todo lo instalado ya está en el carrito.') : 'Pulsa un punto sobre el vehículo o «Probar» para instalar accesorios virtualmente.';
 }
@@ -219,15 +219,15 @@ export function renderModePanel() {
     const n = App.engine.getNight(); const L = App.engine.nightLightsSummary();
     const front = L.stockHead || L.front || 0; const rear = L.stockTail || L.rear || 0;
     const sugg = App.world === 'bike'
-      ? [!L.front && 'b-light-front', !L.front && 'b-light-pro', !L.rear && 'b-light-rear'].filter(Boolean)
-      : [!L.aux && isCompatible(productById('m-aux'), cfg().vehicleId) && 'm-aux'].filter(Boolean);
+      ? [!L.front && 'hl02', !L.front && 'hl03', !L.rear && 'rl02'].filter((id) => id && productById(id))
+      : [];
     panel.innerHTML = `<h3>Night Lab</h3>
       <div class="seg"><button type="button" data-night-day="0" class="${!n.day ? 'on' : ''}">Noche</button><button type="button" data-night-day="1" class="${n.day ? 'on' : ''}">Día</button></div>
       <label class="row" for="n-head"><span>Luz delantera ${front ? '' : '<small class="tag dim">sin fuente</small>'}</span><input type="checkbox" id="n-head" ${n.head ? 'checked' : ''}></label>
       <label class="row" for="n-tail"><span>Luz trasera ${rear ? '' : '<small class="tag dim">sin fuente</small>'}</span><input type="checkbox" id="n-tail" ${n.tail ? 'checked' : ''}></label>
       <label class="row" for="n-aux"><span>Luces auxiliares ${L.aux ? '' : '<small class="tag dim">no instaladas</small>'}</span><input type="checkbox" id="n-aux" ${n.aux ? 'checked' : ''}></label>
       <label class="row" for="n-int"><span>Intensidad visual</span><input type="range" id="n-int" min="0.2" max="2" step="0.1" value="${n.intensity}"></label>
-      ${App.world === 'bike' ? `<div class="row"><span>Comparar luz delantera</span></div><div class="seg"><button type="button" data-night-try="b-light-front">Beam 800</button><button type="button" data-night-try="b-light-pro">Beam 1600 Pro</button></div>` : ''}
+      ${App.world === 'bike' ? `<div class="row"><span>Comparar luz delantera</span></div><div class="seg"><button type="button" data-night-try="hl02">HL02 · 300 lm</button><button type="button" data-night-try="hl03">HL03 · 350 lm</button></div>` : ''}
       ${sugg.length ? `<div class="reco"><strong>Prueba iluminación compatible</strong>${sugg.map((id) => `<button type="button" class="btn small" data-install="${id}">${esc(productById(id).name)}</button>`).join('')}</div>` : ''}
       <p class="disclaimer">Simulación visual orientativa. No representa mediciones certificadas de potencia, alcance ni homologación de seguridad.</p>`;
   } else if (m === 'xray') {
@@ -249,7 +249,7 @@ export function beforeAfter() {
   body.innerHTML = `<div class="ba" id="ba" style="--split:50%"><img src="${shots.before}" alt="Vehículo original"><img class="ba-after" src="${shots.after}" alt="Vehículo personalizado"><div class="ba-handle"></div><span class="ba-label l">Original</span><span class="ba-label r">Personalizado</span></div>
     <input type="range" id="ba-range" min="0" max="100" value="50" aria-label="Deslizador antes y después">
     <div class="two"><div><div class="group-label">Modificaciones</div><ul style="margin:0;padding-left:18px;font-size:13px">${changed.map((z) => `<li>${z.label}: ${esc(c.colors[z.id])} · ${esc(FINISHES.find((f) => f.id === c.finishes[z.id])?.name || '')}</li>`).join('')}${items.map((p) => `<li>${esc(p.name)} · <span class="mono">${fmt(p.price)}</span></li>`).join('') || (changed.length ? '' : '<li>Sin cambios todavía</li>')}</ul></div>
-    <div><div class="group-label">Precio de los accesorios</div><div class="pdp-price">${fmt(items.reduce((t, p) => t + p.price, 0))}</div><p class="hint">Los cambios de color son visuales y no tienen coste.</p></div></div>`;
+    <div><div class="group-label">Precio de los accesorios</div><div class="pdp-price">${items.length ? fmt(sumPrices(items)) : fmt(0)}</div><p class="hint">Los cambios de color son visuales y no tienen coste.</p></div></div>`;
   const m = modal({ title: 'Before & After', body, wide: true, actions: [{ label: 'Cerrar' }, { label: 'Añadir accesorios al carrito', kind: 'primary', onClick: () => addAll() }] });
   const ba = m.el.querySelector('#ba'); const range = m.el.querySelector('#ba-range');
   const setSplit = (v) => { ba.style.setProperty('--split', v + '%'); range.value = v; };
