@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ride Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="RIDE STUDIO — configurador 3D y tienda de accesorios para bicicleta y moto (prototipo de demostración).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body data-world="moto" data-view="home">
+<div id="app">
+  <canvas id="gl" aria-label="Escena 3D interactiva" role="img"></canvas>
+  <div id="fallback-stage" hidden></div>
+  <div id="hotspot-layer" aria-live="polite"></div>
+
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#home" aria-label="Ir a la portada">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name" data-brand="name">RIDE STUDIO</span>
+    </a>
+    <nav class="mainnav" id="mainnav" aria-label="Navegación principal">
+      <a href="#bike-studio" data-nav="bike-studio">Bike Studio</a>
+      <a href="#moto-studio" data-nav="moto-studio">Moto Studio</a>
+      <a href="#shop" data-nav="shop">Quick Shop</a>
+      <a href="#smart-build" data-nav="smart-build">Smart Build</a>
+      <a href="#packs" data-nav="packs">Ready to Ride</a>
+      <a href="#night-lab" data-nav="night-lab">Night Lab</a>
+      <a href="#compare" data-nav="compare">Compare Lab</a>
+    </nav>
+    <div class="topbar-tools">
+      <div class="world-switch" role="group" aria-label="Cambiar de mundo">
+        <button type="button" data-world-btn="bike">BIKE</button>
+        <button type="button" data-world-btn="moto">MOTO</button>
+      </div>
+      <a class="icon-btn" href="#shop" aria-label="Buscar en el catálogo" data-icon="search"></a>
+      <a class="icon-btn" href="#garage" aria-label="My Garage" data-icon="garage"><span class="badge" id="garage-count" hidden></span></a>
+      <a class="icon-btn" href="#wishlist" aria-label="Favoritos" data-icon="heart"><span class="badge" id="wish-count" hidden></span></a>
+      <button class="icon-btn" type="button" id="cart-btn" aria-label="Abrir carrito" data-icon="cart"><span class="badge" id="cart-count" hidden></span></button>
+      <button class="icon-btn" type="button" id="settings-btn" aria-label="Preferencias" data-icon="gear"></button>
+      <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-label="Abrir menú" data-icon="menu"></button>
+    </div>
+  </header>
+
+  <!-- HOME — THE CROSSROAD -->
+  <section class="view" id="view-home" aria-label="Portada">
+    <div class="home-copy">
+      <p class="eyebrow" data-brand="eyebrow">Configurador 3D de accesorios</p>
+      <h1 class="home-title" data-brand="slogan">TWO WORLDS. ONE PASSION.</h1>
+      <p class="home-claim" data-brand="claim">Tu vehículo. Tus reglas.</p>
+    </div>
+    <div class="home-lanes">
+      <div class="lane-cta" data-lane="bike">
+        <div class="lane-info">
+          <span class="lane-kicker">Carril izquierdo · BIKE</span>
+          <p class="lane-desc" id="lane-desc-bike"></p>
+        </div>
+        <button type="button" class="cta" data-explore="bike">EXPLORE BIKE <span class="cta-arrow" aria-hidden="true"></span></button>
+      </div>
+      <div class="lane-cta" data-lane="moto">
+        <div class="lane-info">
+          <span class="lane-kicker">Carril derecho · MOTO</span>
+          <p class="lane-desc" id="lane-desc-moto"></p>
+        </div>
+        <button type="button" class="cta" data-explore="moto">EXPLORE MOTO <span class="cta-arrow" aria-hidden="true"></span></button>
+      </div>
+    </div>
+    <div class="home-foot">
+      <a class="link-quiet" href="#shop">Ir directo a Quick Shop →</a>
+      <label class="check-quiet"><input type="checkbox" id="pref-skip-intro"> No volver a reproducir la introducción</label>
+      <span class="demo-tag" id="home-model-note"></span>
+    </div>
+  </section>
+
+  <!-- STUDIO -->
+  <section class="view" id="view-studio" aria-label="Configurador">
+    <aside class="panel panel-left" id="panel-left" aria-label="Personalización">
+      <div class="panel-head">
+        <span class="panel-title" id="studio-title">Moto Studio</span>
+        <button type="button" class="panel-collapse" data-collapse="left" aria-label="Plegar panel izquierdo">‹</button>
+      </div>
+      <div class="panel-body" id="left-body"></div>
+    </aside>
+
+    <div class="stage-ui">
+      <div class="stage-top">
+        <div class="model-badge" id="model-badge"></div>
+        <div class="mode-tabs" role="tablist" aria-label="Modos de visualización">
+          <button type="button" role="tab" data-mode="normal" aria-selected="true">Studio</button>
+          <button type="button" role="tab" data-mode="night">Night Lab</button>
+          <button type="button" role="tab" data-mode="xray">X-Ray</button>
+          <button type="button" role="tab" data-mode="pov">Conductor</button>
+          <button type="button" data-action="before-after">Before &amp; After</button>
+        </div>
+      </div>
+      <div class="mode-panel" id="mode-panel" hidden></div>
+      <div class="stage-tools" role="toolbar" aria-label="Controles de cámara">
+        <div class="views" id="view-buttons"></div>
+        <div class="tool-sep"></div>
+        <button type="button" class="tool" data-action="zoom-in" aria-label="Acercar">＋</button>
+        <button type="button" class="tool" data-action="zoom-out" aria-label="Alejar">－</button>
+        <button type="button" class="tool" data-action="autorotate" aria-pressed="false" aria-label="Rotación automática">360°</button>
+        <button type="button" class="tool" data-action="hotspots" aria-pressed="true" aria-label="Mostrar puntos interactivos">Puntos</button>
+        <button type="button" class="tool" data-action="reset" aria-label="Restablecer cámara">Reset</button>
+        <button type="button" class="tool" data-action="fullscreen" aria-label="Pantalla completa">⛶</button>
+      </div>
+    </div>
+
+    <aside class="panel panel-right" id="panel-right" aria-label="Accesorios">
+      <div class="panel-head">
+        <button type="button" class="panel-collapse" data-collapse="right" aria-label="Plegar panel derecho">›</button>
+        <span class="panel-title" id="acc-title">Accesorios</span>
+        <button type="button" class="chip-clear" id="zone-clear" hidden>Todas las zonas ✕</button>
+      </div>
+      <div class="panel-body" id="right-body"></div>
+    </aside>
+
+    <div class="studio-bar" id="studio-bar">
+      <div class="bar-stat"><span class="bar-label">Instalados</span><span class="bar-value" id="bar-count">0</span></div>
+      <div class="bar-stat"><span class="bar-label">Importe accesorios</span><span class="bar-value" id="bar-total">0,00 €</span></div>
+      <div class="bar-stat" id="bar-save-wrap" hidden><span class="bar-label">Ahorro simulado</span><span class="bar-value ok" id="bar-save"></span></div>
+      <div class="bar-note" id="bar-note"></div>
+      <div class="bar-actions">
+        <button type="button" class="btn ghost" data-action="save-garage">Guardar en garaje</button>
+        <button type="button" class="btn ghost" data-action="share">Compartir</button>
+        <button type="button" class="btn primary" data-action="add-all">Añadir todos al carrito</button>
+      </div>
+    </div>
+
+    <nav class="mobile-tabs" aria-label="Paneles del configurador">
+      <button type="button" data-sheet="left">Personalizar</button>
+      <button type="button" data-sheet="right">Accesorios</button>
+      <button type="button" data-sheet="bar">Resumen</button>
+    </nav>
+  </section>
+
+  <!-- PAGES (shop, product, smart build…) -->
+  <section class="view page" id="view-page" aria-live="polite"></section>
+
+  <!-- Cart drawer -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="cart-drawer" aria-label="Carrito" aria-hidden="true"></aside>
+  <div class="sheet-menu" id="mobile-menu" hidden></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+
+  <div class="veil" id="veil" aria-hidden="true"><div class="veil-streaks"></div><span class="veil-label" id="veil-label"></span></div>
+  <button type="button" class="skip-intro" id="skip-intro" hidden>Saltar introducción ›</button>
+
+  <div class="loader" id="loader">
+    <div class="loader-inner">
+      <span class="brand-mark big" aria-hidden="true"></span>
+      <span class="loader-name">RIDE STUDIO</span>
+      <div class="loader-bar"><span id="loader-fill"></span></div>
+      <span class="loader-text" id="loader-text">Preparando el estudio…</span>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
