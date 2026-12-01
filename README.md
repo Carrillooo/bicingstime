@@ -27,8 +27,7 @@ assets/products/           Fotografías extraídas del catálogo comercial (PDF)
 js/core/store.js           Estado + persistencia LocalStorage (punto único para cambiar a API)
 js/core/logic.js           Precios, compatibilidad, conflictos, recomendaciones, Smart Build
 js/three/engine.js         Renderer, portada 3D, transición, estudio, hotspots, modos
-js/three/vehicles3d.js     Modelos provisionales procedurales + anclajes
-js/three/accessories3d.js  28 generadores de accesorios 3D procedurales
+js/three/beach.js          Portada: paseo marítimo al atardecer y tienda RIDE STUDIO
 js/three/environments.js   7 entornos del configurador
 js/ui/*.js                 Studio, páginas, carrito, modo 2D alternativo
 assets/models/{bikes,motorcycles,accessories}/   ← coloca aquí los GLB
@@ -84,3 +83,12 @@ sillas infantiles CS-10 y CS-12 (imagen y compatibilidad bajo consulta).
 El catálogo no incluye precios: se muestran como «Precio a consultar» y el checkout envía una
 **solicitud de oferta simulada**. Para activar importes, rellena `price` en `js/data/catalog.js`.
 El mundo MOTO sigue disponible en el configurador, pero el catálogo actual no tiene productos de moto.
+
+## Versión actual (bici + paseo marítimo)
+
+- **Portada:** la bici recorre el carril bici de un paseo marítimo al atardecer y se detiene ante la tienda
+  RIDE STUDIO; al pulsar «Entrar en Ride Studio» se abren las puertas y entra en la tienda (configurador).
+- **Bici real:** `assets/models/bikes/city.glb` (modelo de Leanid, ver licencias). El color del cuadro y los
+  guardabarros se cambia en tiempo real sobre la textura original, conservando el desgaste.
+- **Accesorios MOMO:** 12 modelos GLB hechos en Blender a escala sobre esta bici (`assets/models/accessories/`).
+- **Moto retirada:** ya no hay mundo MOTO ni selector BIKE/MOTO.

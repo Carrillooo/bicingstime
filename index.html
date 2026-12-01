@@ -32,8 +32,7 @@
       <span class="brand-name" data-brand="name">RIDE STUDIO</span>
     </a>
     <nav class="mainnav" id="mainnav" aria-label="Navegación principal">
-      <a href="#bike-studio" data-nav="bike-studio">Bike Studio</a>
-      <a href="#moto-studio" data-nav="moto-studio">Moto Studio</a>
+      <a href="#bike-studio" data-nav="bike-studio">Ride Studio</a>
       <a href="#shop" data-nav="shop">Quick Shop</a>
       <a href="#smart-build" data-nav="smart-build">Smart Build</a>
       <a href="#packs" data-nav="packs">Ready to Ride</a>
@@ -41,10 +40,6 @@
       <a href="#compare" data-nav="compare">Compare Lab</a>
     </nav>
     <div class="topbar-tools">
-      <div class="world-switch" role="group" aria-label="Cambiar de mundo">
-        <button type="button" data-world-btn="bike">BIKE</button>
-        <button type="button" data-world-btn="moto">MOTO</button>
-      </div>
       <a class="icon-btn" href="#shop" aria-label="Buscar en el catálogo" data-icon="search"></a>
       <a class="icon-btn" href="#garage" aria-label="My Garage" data-icon="garage"><span class="badge" id="garage-count" hidden></span></a>
       <a class="icon-btn" href="#wishlist" aria-label="Favoritos" data-icon="heart"><span class="badge" id="wish-count" hidden></span></a>
@@ -61,21 +56,10 @@
       <h1 class="home-title" data-brand="slogan">TWO WORLDS. ONE PASSION.</h1>
       <p class="home-claim" data-brand="claim">Tu vehículo. Tus reglas.</p>
     </div>
-    <div class="home-lanes">
-      <div class="lane-cta" data-lane="bike">
-        <div class="lane-info">
-          <span class="lane-kicker">Carril izquierdo · BIKE</span>
-          <p class="lane-desc" id="lane-desc-bike"></p>
-        </div>
-        <button type="button" class="cta" data-explore="bike">EXPLORE BIKE <span class="cta-arrow" aria-hidden="true"></span></button>
-      </div>
-      <div class="lane-cta" data-lane="moto">
-        <div class="lane-info">
-          <span class="lane-kicker">Carril derecho · MOTO</span>
-          <p class="lane-desc" id="lane-desc-moto"></p>
-        </div>
-        <button type="button" class="cta" data-explore="moto">EXPLORE MOTO <span class="cta-arrow" aria-hidden="true"></span></button>
-      </div>
+    <div class="home-cta">
+      <p class="home-status" id="home-status">De camino a la tienda por el paseo marítimo…</p>
+      <button type="button" class="cta" id="enter-shop">ENTRAR EN RIDE STUDIO <span class="cta-arrow" aria-hidden="true"></span></button>
+      <button type="button" class="link-quiet" id="skip-ride">Saltar el paseo</button>
     </div>
     <div class="home-foot">
       <a class="link-quiet" href="#shop">Ir directo a Quick Shop →</a>
