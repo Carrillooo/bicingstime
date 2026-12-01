@@ -96,7 +96,6 @@ function renderShop() {
     <div class="featured">${featured.map((p) => `<div class="feat"><div class="acc-img">${productImage(p)}</div><div style="display:grid;gap:6px"><span class="acc-brand">Destacado · ${esc(p.brand)}</span><a href="#product-${p.id}" style="font-weight:600;text-decoration:none">${esc(p.name)}</a><span class="mono">${fmt(p.price)}</span><div class="card-actions"><button type="button" class="btn small primary" data-add="${p.id}">Añadir</button><button type="button" class="btn small light" data-try="${p.id}">Ver en mi vehículo</button></div></div></div>`).join('')}</div>
     <div class="shop">
       <aside class="filters" aria-label="Filtros">
-        <div class="group"><div class="group-label">Mundo</div><div class="seg">${[['all', 'Todo'], ['bike', 'Bike'], ['moto', 'Moto']].map(([k, l]) => `<button type="button" data-sw="${k}" class="${shop.world === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <div class="group"><div class="group-label">Categorías</div><div class="check-list">${CATEGORIES.map((c) => `<label><input type="checkbox" data-cat="${c.id}" ${shop.cats.has(c.id) ? 'checked' : ''}> ${esc(c.name)} <small style="color:var(--titanium-dim)">${c.subs.slice(0, 3).join(', ')}</small></label>`).join('')}</div></div>
         <div class="group"><div class="group-label">Precio (€)</div><div class="price-range"><input type="number" min="0" id="pmin" placeholder="Mín." value="${shop.min}" aria-label="Precio mínimo"><span>–</span><input type="number" min="0" id="pmax" placeholder="Máx." value="${shop.max}" aria-label="Precio máximo"></div></div>
         <div class="group"><div class="group-label">Marca</div><div class="check-list">${BRANDS.map((b) => `<label><input type="checkbox" data-brand="${esc(b)}" ${shop.brands.has(b) ? 'checked' : ''}> ${esc(b)}</label>`).join('')}</div></div>
@@ -177,20 +176,19 @@ function renderProduct(id) {
 // ---------------------------------------------------------------- SMART BUILD
 const sb = { world: null, vehicleId: null, budget: 400, use: 'urbano', level: 'intermedio', goals: new Set(['seguridad']), results: null };
 function renderSmart() {
-  const s = store.get(); sb.world = sb.world || App.world; sb.vehicleId = sb.vehicleId && vehicleById(sb.vehicleId).world === sb.world ? sb.vehicleId : s.configs[sb.world].vehicleId;
+  const s = store.get(); sb.world = 'bike'; sb.vehicleId = sb.vehicleId && vehicleById(sb.vehicleId).world === sb.world ? sb.vehicleId : s.configs[sb.world].vehicleId;
   const uses = sb.world === 'bike' ? [['urbano', 'Urbano'], ['diario', 'Diario'], ['deportivo', 'Deportivo / carretera'], ['montana', 'Montaña'], ['viaje', 'Viaje / bikepacking']] : [['urbano', 'Urbano'], ['diario', 'Diario'], ['deportivo', 'Deportivo / circuito'], ['viaje', 'Viaje / touring'], ['montana', 'Off-road / aventura']];
   page.innerHTML = `<div class="page-inner">${head('Smart Build', 'Tu configuración recomendada', 'Responde cinco preguntas y generamos hasta tres configuraciones compatibles que no superan tu presupuesto. Reglas locales, sin IA externa.')}
     <div class="wizard">
       <form class="form-grid" id="sb-form">
-        <fieldset class="field"><legend>1 · Tipo de vehículo</legend><div class="seg">${['bike', 'moto'].map((w) => `<button type="button" data-sbw="${w}" class="${sb.world === w ? 'on' : ''}">${WORLDS[w].label}</button>`).join('')}</div>
-          <select class="select" id="sb-veh" aria-label="Modelo">${vehiclesOf(sb.world).map((v) => `<option value="${v.id}" ${v.id === sb.vehicleId ? 'selected' : ''}>${esc(v.name)} · ${esc(v.type)}</option>`).join('')}</select></fieldset>
+        <fieldset class="field"><legend>1 · Tu bici</legend>          <select class="select" id="sb-veh" aria-label="Modelo">${vehiclesOf(sb.world).map((v) => `<option value="${v.id}" ${v.id === sb.vehicleId ? 'selected' : ''}>${esc(v.name)} · ${esc(v.type)}</option>`).join('')}</select></fieldset>
         <label class="field" for="sb-budget" ${PRICED ? '' : 'hidden'}><span>2 · Presupuesto máximo: <strong class="mono" id="sb-bv">${fmt(sb.budget)}</strong></span><input type="range" id="sb-budget" min="50" max="${sb.world === 'bike' ? 800 : 2000}" step="10" value="${sb.budget}"></label>
         <fieldset class="field"><legend>3 · Uso principal</legend><div class="choice">${uses.map(([k, l]) => `<label><input type="radio" name="use" value="${k}" ${sb.use === k ? 'checked' : ''}>${l}</label>`).join('')}</div></fieldset>
         <fieldset class="field"><legend>4 · Experiencia</legend><div class="choice">${[['inicio', 'Empiezo'], ['intermedio', 'Intermedia'], ['experto', 'Experta']].map(([k, l]) => `<label><input type="radio" name="level" value="${k}" ${sb.level === k ? 'checked' : ''}>${l}</label>`).join('')}</div></fieldset>
         <fieldset class="field"><legend>5 · ¿Qué quieres resolver?</legend><div class="choice">${Object.entries(GOAL_LABELS).map(([k, l]) => `<label><input type="checkbox" name="goal" value="${k}" ${sb.goals.has(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></fieldset>
         <button type="submit" class="btn primary">Generar configuraciones</button>
       </form>
-      <div id="sb-results">${sb.results ? resultsHTML() : '<div class="empty">Tus configuraciones aparecerán aquí.<span class="hint">Ejemplo: moto deportiva, 600 €, uso diario, objetivo seguridad.</span></div>'}</div>
+      <div id="sb-results">${sb.results ? resultsHTML() : '<div class="empty">Tus configuraciones aparecerán aquí.<span class="hint">Ejemplo: uso urbano, experiencia intermedia, objetivo seguridad.</span></div>'}</div>
     </div></div>`;
 }
 function resultsHTML() {
@@ -211,7 +209,7 @@ function resultsHTML() {
 const packEdits = {};
 function renderPacks() {
   const s = store.get(); const world = App.world;
-  page.innerHTML = `<div class="page-inner">${head('Ready to Ride', 'Packs completos', 'Conjuntos pensados por necesidad. Puedes quitar productos antes de comprar; el ahorro mostrado es simulado.', `<div class="seg" style="width:220px">${['bike', 'moto'].map((w) => `<button type="button" data-pw="${w}" class="${w === world ? 'on' : ''}">${WORLDS[w].label}</button>`).join('')}</div>`)}
+  page.innerHTML = `<div class="page-inner">${head('Ready to Ride', 'Packs completos', 'Conjuntos pensados por necesidad. Puedes quitar productos antes de comprar; el ahorro mostrado es simulado.', '')}
     <div class="packs">${PACKS.filter((p) => p.world === world).map((pk) => {
       const vid = s.configs[world].vehicleId; const info = packInfo(pk, vid); const sel = packEdits[pk.id] || new Set(pk.items); packEdits[pk.id] = sel;
       const chosen = info.items.filter((p) => sel.has(p.id)); const sum = sumPrices(chosen); const price = sum == null ? null : sum * (1 - pk.discount / 100);

@@ -51,12 +51,10 @@ function renderLeft() {
   const zones = PAINT_ZONES[world]; const curHex = c.colors[ui.paintZone]; const curFin = c.finishes[ui.paintZone];
   const info = App.engine?.info() || {};
   $('#left-body').innerHTML = `
-    <div class="group"><div class="group-label">Vehículo</div>
-      <div class="seg">${['bike', 'moto'].map((w) => `<button type="button" data-world-to="${w}" class="${w === world ? 'on' : ''}">${WORLDS[w].label}</button>`).join('')}</div></div>
-    <div class="group"><div class="group-label">Modelo</div>
+    <div class="group"><div class="group-label">Tu bici</div>
       <div class="list-btns">${vehiclesOf(world).map((v) => `<button type="button" data-vehicle="${v.id}" class="${v.id === c.vehicleId ? 'on' : ''}"><span>${esc(v.name)}</span><small>${esc(v.type)}</small></button>`).join('')}</div></div>
     <div class="group"><div class="group-label">Color <em>${esc((COLORS.find((x) => x.hex.toLowerCase() === (curHex || '').toLowerCase()) || { name: 'Personalizado' }).name)}</em></div>
-      <div class="zone-tabs" role="tablist">${zones.map((z) => `<button type="button" role="tab" aria-selected="${z.id === ui.paintZone}" data-pz="${z.id}" class="${z.id === ui.paintZone ? 'on' : ''}">${z.label}</button>`).join('')}</div>
+      <div class="zone-tabs" role="tablist" ${zones.length < 2 ? 'hidden' : ''}>${zones.map((z) => `<button type="button" role="tab" aria-selected="${z.id === ui.paintZone}" data-pz="${z.id}" class="${z.id === ui.paintZone ? 'on' : ''}">${z.label}</button>`).join('')}</div>
       ${info.approximate && ui.paintZone !== 'primary' ? '<p class="hint">En modelos importados solo se pinta el material elegido abajo.</p>' : ''}
       <div class="swatches">${COLORS.map((col) => `<button type="button" class="swatch ${col.hex.toLowerCase() === (curHex || '').toLowerCase() ? 'on' : ''}" data-color="${col.hex}" data-fin="${col.finish}" title="${esc(col.name)}" aria-label="${esc(col.name)}"><span style="background:${col.hex}"></span></button>`).join('')}</div>
       <label class="swatch-custom" for="custom-color">Color personalizado <input id="custom-color" type="color" value="${curHex || '#888888'}"></label></div>
@@ -137,7 +135,7 @@ export function renderBar() {
 }
 function renderBadge() {
   const c = cfg(); const v = vehicleById(c.vehicleId); const info = App.engine?.info() || {};
-  const note = info.imported ? 'Modelo importado · anclajes aproximados' : info.provisional !== false ? 'Modelo provisional procedural · coloca el GLB profesional en assets/models/' : 'Modelo GLB cargado';
+  const note = info.imported ? 'Modelo importado · anclajes aproximados' : 'Modelo 3D real · accesorios MOMO Design a escala';
   $('#model-badge').innerHTML = `<span class="mb-type">${esc(v.type)}</span><span class="mb-name">${esc(info.imported ? info.imported.replace(/\.(glb|gltf)$/i, '') : v.name)}</span><span class="mb-note">${App.engine ? note : 'Modo alternativo 2D · sin WebGL'}</span>`;
   $('#view-buttons').innerHTML = VIEWS.map((x) => `<button type="button" data-view-id="${x.id}">${x.name}</button>`).join('');
 }
