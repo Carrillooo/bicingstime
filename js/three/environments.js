@@ -1,5 +1,6 @@
 // RIDE SIMULATOR — entornos del configurador (procedurales, ligeros).
 import * as THREE from 'three';
+import { signTexture } from './beach.js';
 import { asphaltTexture, asphaltRoughness, concreteTexture, dirtTexture, gradientTexture, radialFloorTexture } from './materials.js';
 
 function windowsTexture() {
@@ -107,7 +108,36 @@ export function createEnvironments(scene) {
     const mesa = new THREE.Mesh(new THREE.CylinderGeometry(14, 18, 10, 8), rm); mesa.position.set(-30, 4, -40); g.add(mesa);
   }
 
+  // ---- tienda RIDE STUDIO (interior) ----
+  {
+    const g = mk('shop');
+    floor(g, new THREE.MeshStandardMaterial({ map: concreteTexture([6, 6]), color: 0x6c6d70, roughness: 0.28, metalness: 0.15 }), 12);
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 0.1, 64), new THREE.MeshStandardMaterial({ color: 0x0d0d0f, roughness: 0.2, metalness: 0.5 }));
+    plinth.position.y = -0.05; plinth.receiveShadow = true; g.add(plinth);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.012, 8, 96).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe9a23b })); ring.position.y = 0.002; g.add(ring);
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x1d1e21, roughness: 0.75 });
+    const slat = new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.55 });
+    const back = new THREE.Mesh(new THREE.BoxGeometry(14, 5, 0.2), wallMat); back.position.set(0, 2.5, -4.2); back.receiveShadow = true; g.add(back);
+    for (let i = 0; i < 40; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.06, 4.2, 0.06), slat); s.position.set(-7 + i * 0.36, 2.3, -4.05); g.add(s); }
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.79), new THREE.MeshBasicMaterial({ map: signTexture(), toneMapped: false })); sign.position.set(0, 3.5, -3.98); g.add(sign);
+    const side = new THREE.Mesh(new THREE.BoxGeometry(0.2, 5, 10), wallMat); side.position.set(-6.5, 2.5, 0.5); g.add(side);
+    const side2 = side.clone(); side2.position.x = 6.5; g.add(side2);
+    const loader = new THREE.TextureLoader();
+    ['sb02', 'hl03', 'hb01', 'rl04', 'ttb03', 'gsc02'].forEach((id, i) => {
+      const tex = loader.load('assets/products/' + id + '.jpg'); tex.colorSpace = THREE.SRGBColorSpace;
+      const frame = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.87), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }));
+      const left = i < 3; frame.position.set(left ? -6.38 : 6.38, 2.1, -2.2 + (i % 3) * 1.6); frame.rotation.y = left ? Math.PI / 2 : -Math.PI / 2; g.add(frame);
+    });
+    for (let i = -2; i <= 2; i++) {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.42), slat); shelf.position.set(i * 2.4, 1.3, -3.85); g.add(shelf);
+      for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.26), new THREE.MeshStandardMaterial({ color: k === 1 ? 0xe9a23b : 0x101012, roughness: 0.45 })); b.position.set(i * 2.4 - 0.5 + k * 0.5, 1.46, -3.82); b.castShadow = true; g.add(b); }
+    }
+    for (let i = -1; i <= 1; i++) { const strip = new THREE.Mesh(new THREE.BoxGeometry(3, 0.04, 0.16), new THREE.MeshBasicMaterial({ color: 0xfff4e2 })); strip.position.set(i * 3.6, 4.9, -0.5); g.add(strip); }
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(14, 0.1, 10), wallMat); ceil.position.set(0, 5.05, 0.5); g.add(ceil);
+  }
+
   const PRESETS = {
+    shop: { bg: ['#141416', '#1f2023'], fog: null, hemi: 0.55, key: [2.2, 0xffeedd], rim: [1.2, 0xffe2bf], top: 80, exposure: 1.0, envI: 0.9 },
     studio: { bg: ['#020202', '#0d0e10'], fog: [0x070707, 9, 26], hemi: 0.35, key: [2.6, 0xffffff], rim: [1.8, 0xd5e2ff], top: 90, exposure: 1.0, envI: 1.0 },
     garage: { bg: ['#25272b', '#3a3c40'], fog: null, hemi: 0.7, key: [1.8, 0xfff1dd], rim: [0.9, 0xffffff], top: 70, exposure: 1.0, envI: 0.8 },
     night: { bg: ['#020308', '#0b1020'], fog: [0x05070c, 8, 34], hemi: 0.06, key: [0.18, 0x9fb7ff], rim: [0.25, 0x8aa0ff], top: 4, exposure: 1.05, envI: 0.12 },
