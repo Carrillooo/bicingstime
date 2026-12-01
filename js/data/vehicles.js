@@ -3,40 +3,22 @@
 
 export const WORLDS = {
   bike: {
-    id: 'bike', label: 'BIKE', studio: 'Bike Studio', accent: '#E9A23B',
+    id: 'bike', label: 'BIKE', studio: 'Ride Studio', accent: '#E9A23B',
     tagline: 'Ligereza, control y precisión. Prueba luces, bolsas y componentes sobre tu bici antes de comprarlos.',
-  },
-  moto: {
-    id: 'moto', label: 'MOTO', studio: 'Moto Studio', accent: '#E5322D',
-    tagline: 'Potencia, protección y carácter. Monta cúpulas, maletas y luces auxiliares en tu moto en tiempo real.',
   },
 };
 
 export const VEHICLES = [
-  { id: 'bike-mtb', world: 'bike', name: 'Trail 29', type: 'Mountain bike premium', builder: 'bike', kind: 'mtb',
-    glb: 'assets/models/bikes/mtb.glb',
-    defaults: { primary: '#2E5B73', secondary: '#111112', wheels: '#141414', accent: '#E9A23B' },
-    finishes: { primary: 'metallic', secondary: 'matte', wheels: 'matte', accent: 'gloss' } },
-  { id: 'bike-road', world: 'bike', name: 'Aero R', type: 'Bicicleta de carretera', builder: 'bike', kind: 'road',
-    glb: 'assets/models/bikes/road.glb',
-    defaults: { primary: '#0B0B0C', secondary: '#0B0B0C', wheels: '#141414', accent: '#C8161D' },
-    finishes: { primary: 'carbon', secondary: 'carbon', wheels: 'gloss', accent: 'gloss' } },
-  { id: 'bike-urban', world: 'bike', name: 'Metro 7', type: 'Bicicleta urbana', builder: 'bike', kind: 'urban',
-    glb: 'assets/models/bikes/urban.glb',
-    defaults: { primary: '#4A5434', secondary: '#4A5434', wheels: '#B8BEC5', accent: '#B8BEC5' },
-    finishes: { primary: 'matte', secondary: 'matte', wheels: 'metallic', accent: 'metallic' } },
-  { id: 'moto-sport', world: 'moto', name: 'RS 1000', type: 'Motocicleta deportiva', builder: 'moto', kind: 'sport',
-    glb: 'assets/models/motorcycles/sport.glb',
-    defaults: { primary: '#0A4DFF', secondary: '#2A2B2E', wheels: '#0B0B0C', accent: '#F2F3F5' },
-    finishes: { primary: 'metallic', secondary: 'metallic', wheels: 'gloss', accent: 'gloss' } },
-  { id: 'moto-naked', world: 'moto', name: 'Street 900', type: 'Motocicleta naked', builder: 'moto', kind: 'naked',
-    glb: 'assets/models/motorcycles/naked.glb',
-    defaults: { primary: '#252525', secondary: '#C8161D', wheels: '#0B0B0C', accent: '#FF6A13' },
-    finishes: { primary: 'metallic', secondary: 'gloss', wheels: 'gloss', accent: 'gloss' } },
-  { id: 'moto-adv', world: 'moto', name: 'Terra 1250', type: 'Motocicleta adventure', builder: 'moto', kind: 'adv',
-    glb: 'assets/models/motorcycles/adventure.glb',
-    defaults: { primary: '#F2F3F5', secondary: '#141414', wheels: '#141414', accent: '#FF6A13' },
-    finishes: { primary: 'gloss', secondary: 'matte', wheels: 'matte', accent: 'gloss' } },
+  { id: 'bike-city', world: 'bike', name: 'City Classic', type: 'Bicicleta urbana', builder: 'glb', glb: 'assets/models/bikes/city.glb',
+    defaults: { primary: '#2E64C6' }, finishes: { primary: 'gloss' },
+    // Anclajes en metros, ejes web: X delante, Y arriba, Z derecha (medidos en Blender sobre el modelo).
+    anchors: {
+      hs_bar: [0.268, 1.06, 0.15], hs_saddle: [-0.26, 1.04, 0], hs_frame: [0.05, 0.9, 0.04], hs_wheel: [0.56, 0.42, 0.12],
+      hs_fork: [0.42, 0.62, 0.06], hs_bb: [-0.12, 0.38, 0.12], hs_downtube: [0.18, 0.64, 0.05], hs_front: [0.42, 0.95, 0], hs_rear: [-0.33, 0.86, 0],
+    },
+    wheels: { WheelF: [0.558, 0.376], WheelR: [-0.564, 0.376] }, wheelR: 0.41,
+    rider: { eye: [-0.12, 1.62, 0], look: [4, 0.65, 0] },
+  },
 ];
 export const vehicleById = (id) => VEHICLES.find((v) => v.id === id);
 export const vehiclesOf = (world) => VEHICLES.filter((v) => v.world === world);
@@ -45,41 +27,24 @@ export const vehiclesOf = (world) => VEHICLES.filter((v) => v.world === world);
 // `slots` = posiciones de montaje cuyos accesorios se muestran al pulsar el hotspot.
 export const ZONES = {
   bike: [
-    { id: 'manillar', label: 'Manillar', anchor: 'hs_bar', slots: ['stem_top', 'bar_light', 'bar_end', 'grips', 'bell'], cam: [0.9, 0.55, 1.1] },
-    { id: 'sillin', label: 'Sillín', anchor: 'hs_saddle', slots: ['under_saddle', 'seatpost_light'], cam: [-0.6, 0.6, 1.2] },
-    { id: 'cuadro', label: 'Cuadro', anchor: 'hs_frame', slots: ['toptube', 'frame_triangle', 'seattube_mount'], cam: [0.15, 0.25, 1.6] },
-    { id: 'ruedas', label: 'Ruedas', anchor: 'hs_wheel', slots: ['fenders'], cam: [0.6, 0.1, 1.5] },
-    { id: 'horquilla', label: 'Horquilla', anchor: 'hs_fork', slots: ['fenders', 'bar_light'], cam: [1.2, 0.3, 0.9] },
-    { id: 'pedales', label: 'Pedales', anchor: 'hs_bb', slots: ['pedals'], cam: [0.2, -0.05, 1.3] },
-    { id: 'portabidon', label: 'Portabidón', anchor: 'hs_downtube', slots: ['downtube', 'bottle'], cam: [0.3, 0.1, 1.3] },
-    { id: 'delantera', label: 'Parte delantera', anchor: 'hs_front', slots: ['bar_light', 'stem_top'], cam: [1.6, 0.35, 0.5] },
-    { id: 'trasera', label: 'Parte trasera', anchor: 'hs_rear', slots: ['seatpost_light', 'rack', 'pannier', 'fenders', 'under_saddle'], cam: [-1.6, 0.4, 0.6] },
+    { id: 'manillar', label: 'Manillar', anchor: 'hs_bar', slots: ['bar_light', 'handlebar_bag', 'bar_tape'], cam: [0.75, 0.45, 0.95] },
+    { id: 'sillin', label: 'Sillín', anchor: 'hs_saddle', slots: ['under_saddle', 'saddle_cover', 'seatpost_light'], cam: [-0.7, 0.45, 0.95] },
+    { id: 'cuadro', label: 'Cuadro', anchor: 'hs_frame', slots: ['toptube', 'frame_bag'], cam: [0.2, 0.3, 1.3] },
+    { id: 'delantera', label: 'Parte delantera', anchor: 'hs_front', slots: ['bar_light', 'handlebar_bag'], cam: [1.4, 0.3, 0.6] },
+    { id: 'trasera', label: 'Parte trasera', anchor: 'hs_rear', slots: ['seatpost_light', 'under_saddle'], cam: [-1.3, 0.35, 0.6] },
+    { id: 'ruedas', label: 'Ruedas', anchor: 'hs_wheel', slots: [], cam: [0.7, 0.1, 1.3] },
+    { id: 'pedales', label: 'Transmisión', anchor: 'hs_bb', slots: [], cam: [0.1, -0.05, 1.2] },
   ],
-  moto: [
-    { id: 'manillar', label: 'Manillar', anchor: 'hs_bar', slots: ['bar_center', 'hands', 'mirrors'], cam: [-0.5, 0.9, 0.9] },
-    { id: 'faro', label: 'Faro', anchor: 'hs_head', slots: ['aux_lights'], cam: [1.8, 0.2, 0.7] },
-    { id: 'retrovisores', label: 'Retrovisores', anchor: 'hs_mirror', slots: ['mirrors'], cam: [0.6, 0.6, 1.2] },
-    { id: 'carroceria', label: 'Carrocería', anchor: 'hs_body', slots: ['tank', 'protection'], cam: [0.2, 0.5, 1.8] },
-    { id: 'asiento', label: 'Asiento', anchor: 'hs_seat', slots: ['tail', 'tank'], cam: [-0.4, 1.0, 1.2] },
-    { id: 'ruedas', label: 'Ruedas', anchor: 'hs_wheel', slots: ['disc'], cam: [1.0, 0.0, 1.4] },
-    { id: 'trasera', label: 'Parte trasera', anchor: 'hs_rear', slots: ['tail', 'sides'], cam: [-1.8, 0.6, 0.9] },
-    { id: 'cupula', label: 'Cúpula', anchor: 'hs_screen', slots: ['screen'], cam: [1.3, 0.7, 0.8] },
-    { id: 'proteccion', label: 'Protección', anchor: 'hs_protect', slots: ['protection', 'hands', 'disc'], cam: [0.9, 0.15, 1.5] },
-  ],
+  moto: [],
 };
 
 export const PAINT_ZONES = {
-  bike: [
-    { id: 'primary', label: 'Cuadro' }, { id: 'secondary', label: 'Horquilla' },
-    { id: 'wheels', label: 'Llantas' }, { id: 'accent', label: 'Detalles' },
-  ],
-  moto: [
-    { id: 'primary', label: 'Carrocería' }, { id: 'secondary', label: 'Chasis' },
-    { id: 'wheels', label: 'Llantas' }, { id: 'accent', label: 'Detalles' },
-  ],
+  bike: [{ id: 'primary', label: 'Cuadro y guardabarros' }],
+  moto: [],
 };
 
 export const COLORS = [
+  { id: 'original', name: 'Azul original', hex: '#2E64C6', finish: 'gloss' },
   { id: 'black-gloss', name: 'Negro brillante', hex: '#0B0B0C', finish: 'gloss' },
   { id: 'black-matte', name: 'Negro mate', hex: '#151516', finish: 'matte' },
   { id: 'white', name: 'Blanco', hex: '#F2F3F5', finish: 'gloss' },
@@ -99,6 +64,7 @@ export const FINISHES = [
 ];
 
 export const ENVIRONMENTS = [
+  { id: 'shop', name: 'Tienda Ride Studio' },
   { id: 'studio', name: 'Estudio premium negro' },
   { id: 'garage', name: 'Garaje industrial' },
   { id: 'night', name: 'Carretera nocturna' },
