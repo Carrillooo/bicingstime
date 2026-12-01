@@ -19,8 +19,9 @@ App.quickView = quickView; App.toggleCompare = toggleCompare; App.toggleWish = t
 
 // ---------- brand from central config ----------
 document.querySelectorAll('[data-brand]').forEach((el) => { const k = el.dataset.brand; if (BRAND[k]) el.textContent = BRAND[k]; });
-$('#lane-desc-bike').textContent = WORLDS.bike.tagline;
-$('#lane-desc-moto').textContent = WORLDS.moto.tagline;
+$('#enter-shop').addEventListener('click', () => explore('bike'));
+$('#skip-ride').addEventListener('click', () => App.engine?.skipRide());
+function onArrive() { $('#view-home').classList.add('arrived'); $('#home-status').textContent = 'Has llegado a RIDE STUDIO'; $('#enter-shop').classList.add('ready'); $('#skip-ride').hidden = true; }
 
 // ---------- loader ----------
 const loader = { set(p, txt) { $('#loader-fill').style.width = Math.round(p * 100) + '%'; if (txt) $('#loader-text').textContent = txt; }, done() { $('#loader').classList.add('done'); setTimeout(() => $('#loader').remove(), 700); } };
@@ -122,7 +123,7 @@ async function explore(world) {
   if (transitioning) return;
   App.world = world; body.dataset.world = world; syncWorldSwitch();
   const skip = prefs().skipIntro || prefs().reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches || !App.engine;
-  if (skip) { location.hash = world + '-studio'; return; }
+  if (skip) { location.hash = 'bike-studio'; return; }
   transitioning = true; Sound.whoosh();
   const skipBtn = $('#skip-intro'); skipBtn.hidden = false;
   let skipped = false;
@@ -155,12 +156,14 @@ async function route() {
   }
   if (h === 'home') {
     setView('home');
-    if (App.engine) { await App.engine.setHomeVehicles(store.get().configs); App.engine.showHome(); }
+    $('#view-home').classList.remove('arrived');
+    $('#home-status').textContent = 'De camino a la tienda por el paseo marítimo…'; $('#enter-shop').classList.remove('ready'); $('#skip-ride').hidden = false;
+    if (App.engine) { await App.engine.setHomeVehicles(store.get().configs); App.engine.showHome(); if (prefs().skipIntro) App.engine.skipRide(); }
     window.gsap?.to('#veil', { opacity: 0, duration: 0.3 });
     return;
   }
   if (h === 'bike-studio' || h === 'moto-studio' || h === 'night-lab') {
-    const world = h === 'night-lab' ? App.world : h.split('-')[0];
+    const world = 'bike';
     App.world = world; body.dataset.world = world; syncWorldSwitch();
     setView('studio');
     const fromT = App.fromTransition; App.fromTransition = false;
@@ -183,7 +186,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('#mobi
 
 // ---------- boot ----------
 async function boot() {
-  App.world = store.get().prefs.world || 'moto'; body.dataset.world = App.world; syncWorldSwitch(); badges(); applyPrefs(); initStudio();
+  App.world = 'bike'; body.dataset.world = 'bike'; syncWorldSwitch(); badges(); applyPrefs(); initStudio();
   loader.set(0.15, 'Cargando motor 3D…');
   let engineMod = null;
   try { engineMod = await import('./three/engine.js'); } catch (e) { console.warn('Motor 3D no disponible', e); }
@@ -193,12 +196,11 @@ async function boot() {
       loader.set(0.35, 'Construyendo escena…');
       App.engine = await engineMod.createEngine($('#gl'), {
         onZone, productById,
-        onHomeFocus: homeFocus,
-        onHomeSelect: (w) => explore(w),
+        onArrive,
         onProgress: (p) => loader.set(p),
       });
       await App.engine.setHomeVehicles(store.get().configs);
-      $('#home-model-note').textContent = 'Modelos provisionales procedurales · listos para GLB profesionales';
+      $('#home-model-note').textContent = 'Bici: «Bike - game-ready» de Leanid (Sketchfab) · accesorios MOMO Design modelados en Blender';
     } catch (e) { console.error(e); App.engine = null; App.webgl = false; }
   }
   if (!App.engine) {

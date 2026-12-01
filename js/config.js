@@ -5,9 +5,9 @@
 
 export const BRAND = {
   name: 'RIDE STUDIO',
-  slogan: 'TWO WORLDS. ONE PASSION.',
-  claim: 'Tu vehículo. Tus reglas.',
-  eyebrow: 'Configurador 3D de accesorios',
+  slogan: 'TU BICI. TUS REGLAS.',
+  claim: 'Accesorios MOMO Design probados sobre tu bici antes de comprar',
+  eyebrow: 'Paseo marítimo · Ride Studio',
   currency: 'EUR',
   locale: 'es-ES',
   demoNotice: 'Catálogo MOMO Design · Rolmovil · precios y disponibilidad bajo consulta · pedidos simulados',
