@@ -10,14 +10,14 @@ function safeSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)
 
 export function defaultConfig(vehicleId) {
   const v = VEHICLES.find((x) => x.id === vehicleId);
-  return { vehicleId, colors: { ...v.defaults }, finishes: { ...v.finishes }, accessories: [], env: 'studio' };
+  return { vehicleId, colors: { ...v.defaults }, finishes: { ...v.finishes }, accessories: [], env: 'shop' };
 }
 
 const DEFAULT = () => ({
   prefs: { skipIntro: false, reducedMotion: false, sound: false, world: 'bike' },
   cart: [], promo: null, shipping: 'std',
   wishlist: [], garage: [], orders: [], viewed: [], visitedCats: {}, compare: [],
-  configs: { bike: defaultConfig('bike-mtb'), moto: defaultConfig('moto-sport') },
+  configs: { bike: defaultConfig('bike-city'), moto: defaultConfig('bike-city') },
 });
 
 const listeners = new Set();
